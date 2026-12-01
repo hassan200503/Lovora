@@ -6,7 +6,7 @@ describe("security headers", () => {
     const dev = securityHeaders(false);
     const prod = securityHeaders(true);
     expect(dev["Strict-Transport-Security"]).toBeUndefined();
-    expect(prod["Strict-Transport-Security"]).toBe("max-age=63072000");
+    expect(prod["Strict-Transport-Security"]).toBe("max-age=63072000; includeSubDomains");
     expect(prod["X-Frame-Options"]).toBe("DENY");
     expect(prod["X-Content-Type-Options"]).toBe("nosniff");
     expect(Object.keys(prod).some((key) => key.toLowerCase().startsWith("access-control-"))).toBe(false);

@@ -15,7 +15,7 @@ const BASE_HEADERS: Record<string, string> = {
 export function securityHeaders(production: boolean): Record<string, string> {
   return {
     ...BASE_HEADERS,
-    ...(production ? { "Strict-Transport-Security": "max-age=63072000" } : {}),
+    ...(production ? { "Strict-Transport-Security": "max-age=63072000; includeSubDomains" } : {}),
   };
 }
 
