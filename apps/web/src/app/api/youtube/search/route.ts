@@ -5,6 +5,7 @@ import { getDb } from "@/lib/db/client";
 import { media } from "@/lib/db/schema";
 import { isDiscoverCategory, normalizeSearchQuery, type DiscoverCategory } from "@/lib/media/youtube";
 import { DiscoveryError, discoverPage, searchPage } from "@/lib/media/youtube-discovery";
+import { consumeRate } from "@/lib/security/rate-limit";
 
 const tokenIsValid = (token: string | null) => !token || /^[A-Za-z0-9_\-=]{1,300}$/.test(token);
 
@@ -18,6 +19,12 @@ const tokenIsValid = (token: string | null) => !token || /^[A-Za-z0-9_\-=]{1,300
 export async function GET(req: NextRequest) {
   const ctx = await getCtx();
   if (!ctx) return NextResponse.json({ error: "Sign in first" }, { status: 401 });
+  const brake = await consumeRate("yt-search", ctx.relationship.id, 20, 5 * 60_000);
+  if (!brake.ok)
+    return NextResponse.json(
+      { configured: true, items: [], nextPageToken: null, added: [], error: "That's a lot of searching in a few minutes. Give it a moment and try again." },
+      { status: 429, headers: { "Cache-Control": "private, no-store", "Retry-After": String(brake.retryAfterSeconds) } },
+    );
 
   const p = req.nextUrl.searchParams;
   const q = p.has("q") ? normalizeSearchQuery(p.get("q")) : null;

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getCtx } from "@/lib/context";
 import { recordAi, reserveAi } from "@/lib/entitlements/server";
+import { consumeRate } from "@/lib/security/rate-limit";
 import { GeminiError, generateVision, geminiKey } from "@/lib/research/gemini";
 import { CRISIS_MESSAGE, detectsCrisis } from "@/lib/research/safety";
 
@@ -13,15 +14,6 @@ const bodySchema = z.object({
   question: z.string().trim().max(300).optional(),
 });
 
-const recent = new Map<string, number[]>();
-function allowed(personId: string): boolean {
-  const now = Date.now();
-  const list = (recent.get(personId) ?? []).filter((t) => now - t < 10 * 60_000);
-  if (list.length >= 10) return false;
-  list.push(now);
-  recent.set(personId, list);
-  return true;
-}
 
 type Mime = "image/png" | "image/jpeg" | "image/webp";
 
@@ -72,7 +64,8 @@ export async function POST(req: NextRequest) {
   }
   const image = decodeImage(parsed.data.image);
   if (!image) return NextResponse.json({ ok: false, configured: true, error: "Only PNG, JPEG or WebP photos can be scanned." }, { status: 415 });
-  if (!allowed(ctx.me.id)) return NextResponse.json({ ok: false, configured: true, error: "That's a lot of scans in a few minutes. Try again shortly." }, { status: 429 });
+  const brake = await consumeRate("browser-vision", ctx.me.id, 10, 10 * 60_000);
+  if (!brake.ok) return NextResponse.json({ ok: false, configured: true, error: "That's a lot of scans in a few minutes. Try again shortly." }, { status: 429 });
   if (!(await geminiKey(ctx.relationship.id))) {
     return NextResponse.json({
       ok: false,

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCtx } from "@/lib/context";
 import { DiscoveryError, videoDetails } from "@/lib/media/youtube-discovery";
+import { consumeRate } from "@/lib/security/rate-limit";
 
 const MAX_IDS = 30;
 
@@ -12,6 +13,8 @@ const MAX_IDS = 30;
 export async function GET(req: NextRequest) {
   const ctx = await getCtx();
   if (!ctx) return NextResponse.json({ error: "Sign in first" }, { status: 401 });
+  const brake = await consumeRate("yt-details", ctx.relationship.id, 60, 5 * 60_000);
+  if (!brake.ok) return NextResponse.json({ configured: true, items: [] }, { status: 429, headers: { "Cache-Control": "private, no-store", "Retry-After": String(brake.retryAfterSeconds) } });
 
   const raw = req.nextUrl.searchParams.get("ids") ?? "";
   const ids = [...new Set(raw.split(",").map((id) => id.trim()))].filter((id) => /^[\w-]{11}$/.test(id));

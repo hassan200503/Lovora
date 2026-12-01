@@ -8,20 +8,12 @@ import { SAFE_FALLBACK, CRISIS_MESSAGE, CRISIS_RESOURCES, detectsCrisis, guardAn
 import { showable } from "@/lib/research/server";
 import type { AiUsage } from "@/lib/entitlements/types";
 import type { BrowserAiEvent } from "@/lib/browser/types";
+import { consumeRate } from "@/lib/security/rate-limit";
 
 export const maxDuration = 60;
 
 const bodySchema = z.object({ q: z.string().trim().min(2).max(300) });
 
-const recent = new Map<string, number[]>();
-function allowed(personId: string): boolean {
-  const now = Date.now();
-  const list = (recent.get(personId) ?? []).filter((t) => now - t < 5 * 60_000);
-  if (list.length >= 20) return false;
-  list.push(now);
-  recent.set(personId, list);
-  return true;
-}
 
 function systemPrompt(): string {
   return `You are AI mode inside Lovora, a private app for two people. Today is ${new Date().toISOString().slice(0, 10)}.
@@ -51,7 +43,8 @@ function sourcesOf(grounding: Grounding | undefined): { title: string; url: stri
 }
 
 async function* answer(ctx: Ctx, question: string): AsyncGenerator<BrowserAiEvent> {
-  if (!allowed(ctx.me.id)) {
+  const brake = await consumeRate("browser-ai", ctx.me.id, 20, 5 * 60_000);
+  if (!brake.ok) {
     yield { t: "error", message: "That's a lot of searching in a few minutes. Give it a moment and try again." };
     return;
   }
