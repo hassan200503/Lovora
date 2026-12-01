@@ -39,8 +39,25 @@ function view(ctx: Ctx, r: Row): CallView {
   };
 }
 
-/** Lets "Decline" on a call notification work even on a device that's signed out. */
-const declineToken = (row: Pick<Row, "id" | "calleeId">) => sign(`call-decline:${row.id}:${row.calleeId}`);
+/**
+ * Lets "Decline" on a call notification work even on a device that's signed
+ * out. The token is `<expiry>.<hmac>`: a notification captured from a lock
+ * screen stops working after the call could plausibly still be live.
+ */
+const DECLINE_TTL_MS = 6 * 3600_000;
+
+function declineToken(row: Pick<Row, "id" | "calleeId">, now = Date.now()): string {
+  const exp = now + DECLINE_TTL_MS;
+  return `${exp}.${sign(`call-decline:${row.id}:${row.calleeId}:${exp}`)}`;
+}
+
+function declineTokenIsValid(row: Pick<Row, "id" | "calleeId">, token: string, now = Date.now()): boolean {
+  const dot = token.indexOf(".");
+  if (dot <= 0) return false;
+  const exp = Number(token.slice(0, dot));
+  if (!Number.isSafeInteger(exp) || exp <= now) return false;
+  return verifySignature(`call-decline:${row.id}:${row.calleeId}:${exp}`, token.slice(dot + 1));
+}
 
 /**
  * Rings the other person's phones through push. Sent when the call starts and
@@ -268,7 +285,7 @@ export async function declineWithToken(id: string, token: string): Promise<CallR
   return withSchema(async () => {
     const db = await getDb();
     const [row] = await db.select().from(calls).where(eq(calls.id, id));
-    if (!row || !verifySignature(`call-decline:${row.id}:${row.calleeId}`, token)) return { ok: false, error: "Not allowed" };
+    if (!row || !declineTokenIsValid(row, token)) return { ok: false, error: "Not allowed" };
     const ctx = await ctxFor(row.calleeId);
     if (!ctx) return { ok: false, error: "Not allowed" };
     await finish(ctx, row.id, ["calling", "ringing"], "declined", row.calleeId);
