@@ -101,6 +101,12 @@ export const people = pgTable(
      * without a session table lookup on every request.
      */
     sessionVersion: integer("session_version").notNull().default(0),
+    /**
+     * Set when this person asks to delete their account. Personal details are
+     * scrubbed immediately by the deletion action; the purge cron hard-deletes
+     * the remaining rows once every member is gone and the grace period ends.
+     */
+    deletionRequestedAt: timestamp("deletion_requested_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [

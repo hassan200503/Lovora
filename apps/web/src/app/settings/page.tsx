@@ -12,6 +12,7 @@ import { AvatarPicker } from "@/components/avatar-picker";
 import { AlertsSetting } from "@/components/push";
 import { storageMode } from "@/lib/media/storage";
 import { logout } from "@/lib/actions/auth";
+import { requestAccountDeletion } from "@/lib/actions/privacy";
 import { AiKeySetting, RelaySetting } from "@/components/settings/secrets";
 import { describeSecret, geminiSecret, SECRET_RELAY } from "@/lib/settings";
 import { relaySource } from "@/lib/calls/ice";
@@ -338,6 +339,31 @@ export default async function SettingsPage() {
                 <p className="text-sm font-semibold">Sign out everywhere else</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted">Use this if you left a device signed in. This phone or computer stays signed in; every other session ends now.</p>
                 <ActionForm action={signOutEverywhere} submit="Sign out other devices" resetOnSuccess={false} className="mt-3" />
+              </div>
+              <div className="mt-5 border-t border-line/70 pt-4">
+                <p className="text-sm font-semibold">Your data</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted">
+                  Download a copy of everything you two created — journal, messages, photos, rituals, research. Large worlds take a moment to prepare.
+                </p>
+                <a href="/api/export" className="btn-soft mt-3 inline-flex" download>
+                  Download our data (.json)
+                </a>
+                <div className="mt-5 border-t border-line/70 pt-4">
+                  <p className="text-sm font-semibold">Delete my account</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted">
+                    Removes your personal details right away and signs you out. What you shared stays with your partner; once you have both deleted, the whole world is erased 30 days later.
+                  </p>
+                  <ActionForm action={requestAccountDeletion} submit="Delete my account" resetOnSuccess={false} className="mt-3 space-y-3">
+                    <Field label="Type DELETE to confirm" name="confirm">
+                      <input id="confirm" name="confirm" autoComplete="off" placeholder="DELETE" className="field" />
+                    </Field>
+                    {me.passwordSet && (
+                      <Field label="Your password" name="password">
+                        <PasswordInput id="delete-password" name="password" autoComplete="current-password" />
+                      </Field>
+                    )}
+                  </ActionForm>
+                </div>
               </div>
             </section>
 
