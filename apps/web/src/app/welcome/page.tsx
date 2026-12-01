@@ -144,6 +144,23 @@ export default async function WelcomePage() {
                 </div>
                 <p className="text-xs leading-relaxed text-white/40">Next you&apos;ll get a private invitation link for your partner. They choose their own name, colour and interests.</p>
               </section>
+              <section className="space-y-3 border-t border-white/10 pt-6">
+                <p className="eyebrow-lux text-white/50">One promise before you start</p>
+                <label className="flex items-start gap-2.5 text-xs leading-relaxed text-white/55">
+                  <input type="checkbox" name="ageConfirmed" required className="mt-0.5 size-4 shrink-0 accent-[#e2c794]" />
+                  <span>
+                    I confirm I am 18 or older, and I agree to the{" "}
+                    <Link href="/terms" target="_blank" rel="noopener" className="text-[#e2c794] underline underline-offset-2">
+                      Terms
+                    </Link>{" "}
+                    and{" "}
+                    <Link href="/privacy" target="_blank" rel="noopener" className="text-[#e2c794] underline underline-offset-2">
+                      Privacy Policy
+                    </Link>
+                    .
+                  </span>
+                </label>
+              </section>
             </RecoveryForm>
           </div>
         </div>

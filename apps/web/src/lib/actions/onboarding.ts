@@ -29,6 +29,7 @@ import {
 } from "@/lib/auth/tickets";
 import { getDb } from "@/lib/db/client";
 import { coupleMembers, couples } from "@/lib/db/schema";
+import { recordSignupConsents } from "@/lib/legal/consents";
 import { getCtx } from "@/lib/context";
 import { isTopicKey, type TopicKey } from "@/lib/trends/topics";
 import { ActionState, formObject, isoDate, reqText } from "./util";
@@ -67,6 +68,7 @@ export async function startWorld(_: ActionState, fd: FormData): Promise<ActionSt
     .safeParse(formObject(fd));
   if (!parsedPerson.success) return { error: parsedPerson.error.issues[0]?.message ?? "Check your details" };
   if (!parsedWorld.success) return { error: parsedWorld.error.issues[0]?.message ?? "Check your world details" };
+  if (fd.get("ageConfirmed") !== "on") return { error: "Lovora is for adults — please confirm you are 18 or older." };
   const password = String(fd.get("password") ?? "");
   const confirm = String(fd.get("confirm") ?? "");
   const problem = personProblem(fd, parsedPerson.data, password, confirm);
@@ -88,6 +90,7 @@ export async function startWorld(_: ActionState, fd: FormData): Promise<ActionSt
     topics: chosenTopics(fd),
   });
   if (!registered.ok) return { error: registered.error };
+  await recordSignupConsents(db, registered.personId);
 
   await holdSession(registered.personId, registered.slug, registered.sessionVersion);
   return { ok: true, recoveryCode: registered.recoveryCode };
@@ -114,6 +117,7 @@ export async function completeGoogleSignup(_: ActionState, fd: FormData): Promis
   if (!parsedWorld.success) return { error: parsedWorld.error.issues[0]?.message ?? "Check your world details" };
   const topics = chosenTopics(fd);
   if (!topics.length) return { error: "Pick at least one interest." };
+  if (fd.get("ageConfirmed") !== "on") return { error: "Lovora is for adults — please confirm you are 18 or older." };
 
   const db = await getDb();
   const ip = clientIp(await headers());
@@ -143,6 +147,7 @@ export async function completeGoogleSignup(_: ActionState, fd: FormData): Promis
     return { error: created.error };
   }
 
+  await recordSignupConsents(db, created.personId);
   jar.delete(GOOGLE_SIGNUP_COOKIE);
   await createSession({ personId: created.personId, slug: created.slug, version: created.sessionVersion });
   revalidatePath("/", "layout");
@@ -159,6 +164,7 @@ export async function joinWorld(_: ActionState, fd: FormData): Promise<ActionSta
   const confirm = String(fd.get("confirm") ?? "");
   const problem = personProblem(fd, parsedPerson.data, password, confirm);
   if (problem) return { error: problem };
+  if (fd.get("ageConfirmed") !== "on") return { error: "Lovora is for adults — please confirm you are 18 or older." };
 
   const db = await getDb();
   const ip = clientIp(await headers());
@@ -203,6 +209,7 @@ export async function joinWorld(_: ActionState, fd: FormData): Promise<ActionSta
     throw error;
   }
 
+  await recordSignupConsents(db, joined.id);
   await holdSession(joined.id, joined.slug, joined.sessionVersion);
   return { ok: true, recoveryCode };
 }

@@ -7,6 +7,8 @@ export function proxy(request: NextRequest) {
     path === "/" ||
     path === "/login" ||
     path === "/welcome" ||
+    path === "/terms" ||
+    path === "/privacy" ||
     path === "/recover" ||
     path.startsWith("/join/") ||
     path.startsWith("/p/") ||
