@@ -45,6 +45,8 @@ Legend: **Yes** = shipped today; **Partial** = exists with a single-couple or in
 | 39 | Shared rituals — daily/weekly rhythm, forgiving streak, 12-week grid | apps/web, apps/mobile | Yes (couple-scoped board, couple-time-zone day, optimistic taps with rollback) | Yes: reminders, per-ritual history, export/delete | Yes | E1-017 | Either partner keeping a ritual keeps it for both; an open day never reads as a break. |
 | 40 | Lovora browser — start page, omnibox, AI/Lens/voice, Shorts | apps/web | Yes: one start page over the existing feed, Chrome-style omnibox (Lovora suggestions, web abstract/Wikipedia/links, address detection, AI mode, voice input, photo scan), Football/News/topic tabs, saved, and a TikTok-style Shorts stage using only official TikTok/YouTube players | Yes: couple-scoped suggestions/search, sourced AI answers, private likes/comments, graceful no-key/offline states | Yes (read/share first) | E7-001, E7-003, E7-006 | No arbitrary page proxying: addresses open in a new tab. Photo scans are re-encoded in the page and never stored. Shorts streams from the platforms; likes, saves and comments are couple-private. |
 
+| 41 | Trust contract — export, deletion, age gate, legal pages | apps/web | Yes: JSON data export with monthly entitlement + audit entry, account deletion with re-auth, immediate PII scrub and 30-day purge cron, 18+ attestation recorded in consents, public /terms and /privacy, honest EXIF copy | Yes: durable DB-backed rate limits on expensive endpoints; purge job wired to CRON_SECRET | Yes | E1-009, E6-006 | Counsel review of legal text still required (H8/H12). |
+
 ## Explicitly out of scope for v1
 
 - Spotify integration (verified quota constraints make it impossible for a small commercial service; see ADR-001).

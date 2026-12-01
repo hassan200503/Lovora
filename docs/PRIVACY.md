@@ -23,7 +23,7 @@ Status: internal working document, not the public privacy policy. Legal review i
 | Invitations | Email/token hash, expiry, inviter | Partner linking | Postgres | 30 days after expiry/use | Inviter, support |
 | Messages | Text, media refs, replies, reactions, receipts, typing (ephemeral) | Core communication | Postgres + Storage | Until user deletion (configurable retention post-launch) | Couple |
 | Calls | Participants, timestamps, duration, outcome; no content/recording | History, missed calls | Postgres | 90 days (history), signals minutes | Couple |
-| Media | Photos, videos, songs, voice notes, thumbnails, EXIF-stripped metadata | Gallery/chat/rooms | Storage + metadata | Until deletion; purge within grace | Couple |
+| Media | Photos, videos, songs, voice notes, thumbnails, metadata (location tags never published) | Gallery/chat/rooms | Storage + metadata | Until deletion; purge within grace | Couple |
 | Memories/story | Text, dates, linked media, plans | Shared history | Postgres | Until deletion | Couple (public only if opted in) |
 | Personal world | Journal, skills, projects, radar, learning | Personal features | Postgres | Until deletion; private by default | Owner (+partner only if shared) |
 | Daily answers | Question, answers, reveal time | Ritual | Postgres | Until deletion | Couple after both answer |
