@@ -90,6 +90,20 @@ self.addEventListener("push", (event) => {
         });
         return;
       }
+      if (data.type === "reminder") {
+        if (open) return;
+        await self.registration.showNotification(data.title || "Lovora", {
+          body: data.body || "",
+          tag: data.tag || "reminder",
+          renotify: true,
+          icon: ICON,
+          badge: ICON,
+          timestamp: Date.now(),
+          data: { url: data.url || "/together" },
+        });
+        return;
+      }
+      if (data.type === "message") {
       if (data.type === "message") {
         await badge(data.unread || 0);
         if (open) return;
