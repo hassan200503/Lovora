@@ -19,6 +19,7 @@ import {
 import { PresencePill } from "@/components/presence-pill";
 import { usePulse } from "@/components/pulse";
 import { InstallPrompt } from "@/components/install-prompt";
+import { ErrorReporter } from "@/components/error-reporter";
 
 export type ChromeMember = { id: string; slug: string; displayName: string; theme: string; avatarUrl?: string | null };
 export type NavIcon = "home" | "story" | "gallery" | "together" | "discover" | "research";
@@ -267,6 +268,7 @@ export function AppChrome({ brand, me, members, primary }: { brand: string; me: 
         </ul>
       </nav>
       <InstallPrompt />
+      <ErrorReporter />
     </>
   );
 }

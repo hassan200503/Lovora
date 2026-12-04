@@ -8,7 +8,8 @@ export type FunnelEvent =
   | "signup_started"
   | "install_prompt_show"
   | "install_click"
-  | "install_done";
+  | "install_done"
+  | "client_error";
 
 /**
  * First-party funnel events for the numbers tables can't answer: anonymous
