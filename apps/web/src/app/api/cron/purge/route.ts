@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { and, eq, isNotNull, lt, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { auditLog, coupleMembers, couples, events, media, people } from "@/lib/db/schema";
+import { auditLog, coupleMembers, couples, events, media, people, photos } from "@/lib/db/schema";
 import { remove } from "@/lib/media/storage";
 
 export const maxDuration = 60;
@@ -59,7 +59,8 @@ async function handle(req: NextRequest) {
       .from(people)
       .innerJoin(coupleMembers, eq(coupleMembers.personId, people.id))
       .where(eq(coupleMembers.coupleId, couple.id));
-    const paths = [...files.flatMap((f) => [f.path, f.thumbPath]), ...avatars.map((a) => a.avatarPath)].filter(
+    const photoFiles = await db.select({ path: photos.path }).from(photos).where(eq(photos.coupleId, couple.id));
+    const paths = [...files.flatMap((f) => [f.path, f.thumbPath]), ...avatars.map((a) => a.avatarPath), ...photoFiles.map((f) => f.path)].filter(
       (p): p is string => !!p,
     );
     await remove(paths).catch(() => undefined); // best effort; objects may already be gone

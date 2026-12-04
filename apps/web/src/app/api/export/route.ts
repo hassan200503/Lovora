@@ -104,6 +104,7 @@ export async function GET() {
         id: photos.id,
         mime: photos.mime,
         bytes: photos.bytes,
+        path: photos.path,
         width: photos.width,
         height: photos.height,
         caption: photos.caption,
@@ -155,7 +156,9 @@ export async function GET() {
     rituals: ritualRows,
     ritualChecks: ritualCheckRows,
     messages: messageRows,
-    photos: photoRows.map((p) => ({ ...p, dataUrl: `data:${p.mime};base64,${p.bytes}` })),
+    // Storage-backed photos export as private serving URLs (the archive opens
+    // while signed in); legacy rows keep their inline data URLs.
+    photos: photoRows.map((p) => (p.path ? { ...p, path: undefined, url: `/api/photos/${p.id}` } : { ...p, dataUrl: `data:${p.mime};base64,${p.bytes}` })),
     media: mediaRows.map((m) => ({ ...m, note: "file contents stay in object storage; fetch their url while signed in" })),
     mediaReactions: reactionRows,
     mediaComments: commentRows,

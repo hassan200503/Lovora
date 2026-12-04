@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db/client";
 import { photos } from "@/lib/db/schema";
 import { storageAvailable } from "@/lib/entitlements/server";
 import { consumeRate } from "@/lib/security/rate-limit";
+import { newPath, putObject, storageMode } from "@/lib/media/storage";
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const TYPES = new Set(["image/webp", "image/jpeg", "image/png"]);
@@ -31,13 +32,27 @@ export async function POST(req: NextRequest) {
   const db = await getDb();
   const quota = await storageAvailable(ctx.relationship.id, file.size);
   if (!quota.ok) return NextResponse.json({ error: quota.error }, { status: 413 });
+  const buf = Buffer.from(await file.arrayBuffer());
+  // Photos are small (browser-compressed, ≤2 MB), so the server writes them
+  // straight to object storage — unlike large media, which the browser
+  // uploads directly. Without a store configured, the base64-in-Postgres
+  // fallback keeps uploads working exactly as before.
+  let objectPath: string | null = null;
+  let bytes = "";
+  if (storageMode() !== "none") {
+    objectPath = newPath(ctx.relationship.id, "photo", file.type);
+    await putObject(objectPath, buf, file.type);
+  } else {
+    bytes = buf.toString("base64");
+  }
   const [row] = await db
     .insert(photos)
     .values({
       coupleId: ctx.relationship.id,
       uploadedBy: ctx.me.id,
       mime: file.type,
-      bytes: Buffer.from(await file.arrayBuffer()).toString("base64"),
+      bytes,
+      path: objectPath,
       width: num("width"),
       height: num("height"),
       caption,

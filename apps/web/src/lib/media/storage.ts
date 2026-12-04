@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { mkdir, rm, stat } from "node:fs/promises";
+import { mkdir, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { sql } from "drizzle-orm";
 
@@ -168,4 +168,23 @@ export async function remove(paths: (string | null | undefined)[]): Promise<void
 
 export async function ensureLocalDir(p: string) {
   await mkdir(path.dirname(path.join(LOCAL_ROOT, p)), { recursive: true });
+}
+
+/**
+ * Server-side write for small objects (photos). Large media never goes
+ * through here — browsers upload those straight to Blob via upload tickets.
+ */
+export async function putObject(p: string, body: Buffer, contentType: string): Promise<void> {
+  const mode = storageMode();
+  if (mode === "blob") {
+    const { put } = await import("@vercel/blob");
+    await put(p, body, { contentType, access: "private", addRandomSuffix: false });
+    return;
+  }
+  if (mode === "local") {
+    await ensureLocalDir(p);
+    await writeFile(path.join(LOCAL_ROOT, p), body);
+    return;
+  }
+  throw new Error("Object storage is not configured");
 }
