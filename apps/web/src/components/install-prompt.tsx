@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 
+function beacon(name: "install_prompt_show" | "install_click" | "install_done") {
+  fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }), keepalive: true }).catch(() => undefined);
+}
+
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice?: Promise<{ outcome: string }> };
 
 const DISMISS_KEY = "lovora-install-dismissed";
@@ -26,6 +30,7 @@ export function InstallPrompt() {
       e.preventDefault();
       setEvent(e as InstallEvent);
       setVisible(true);
+      beacon("install_prompt_show");
     };
     window.addEventListener("beforeinstallprompt", onOffer);
 
@@ -33,12 +38,14 @@ export function InstallPrompt() {
       if (!localStorage.getItem(DISMISS_KEY) && iOS_RE.test(window.navigator.userAgent)) {
         setIosHint(true);
         setVisible(true);
+        beacon("install_prompt_show");
       }
     }, 20_000); // let the person settle in before suggesting anything
 
     const onInstalled = () => {
       localStorage.setItem(DISMISS_KEY, "1");
       setVisible(false);
+      beacon("install_done");
     };
     window.addEventListener("appinstalled", onInstalled);
     return () => {
@@ -57,6 +64,7 @@ export function InstallPrompt() {
 
   const install = async () => {
     if (event) {
+      beacon("install_click");
       await event.prompt().catch(() => undefined);
       dismiss();
       return;

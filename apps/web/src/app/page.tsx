@@ -4,6 +4,8 @@ import { cookies } from "next/headers";
 import { getCtx, type PublicPerson } from "@/lib/context";
 import { BRAND } from "@lovora/domain";
 import { LandingPage } from "@/components/marketing/landing";
+import { TrackView } from "@/components/track-view";
+import { TrackCta } from "@/components/track-cta";
 import { birthdayInfo, daysUntil, onThisDay, story, together } from "@/lib/data";
 import { galleryPage, recentMedia } from "@/lib/media/queries";
 import { todaysQuestion } from "@/lib/together/daily";
@@ -162,7 +164,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Home() {
   const ctx = await getCtx();
   const serverNow = nowMs();
-  if (!ctx) return <LandingPage now={serverNow} />;
+  if (!ctx) return (<>
+      <TrackView name="landing_view" />
+      <TrackCta />
+      <LandingPage now={serverNow} />
+    </>);
 
   const jar = await cookies();
   const verse = pick(VERSES, jar.get(VERSE_COOKIE)?.value);

@@ -141,6 +141,13 @@
       "when": 1796100215349,
       "tag": "0019_add_deletion_requested_at",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796360005732,
+      "tag": "0020_add_events",
+      "breakpoints": true
     }
   ]
 }

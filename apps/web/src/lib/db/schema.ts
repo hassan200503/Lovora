@@ -357,6 +357,23 @@ export const auditLog = pgTable(
   (t) => [index("audit_log_target").on(t.targetType, t.targetId, t.createdAt)],
 );
 
+/**
+ * First-party funnel events for the numbers real rows can't answer —
+ * anonymous landing views, intent clicks, install interest. Tiny by design;
+ * see lib/metrics/track.ts.
+ */
+export const events = pgTable(
+  "events",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    name: text("name").notNull(),
+    personId: uuid("person_id").references(() => people.id, { onDelete: "set null" }),
+    meta: jsonb("meta").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (t) => [index("events_name_created").on(t.name, t.createdAt)],
+);
+
 // ─── Interests, skills, preferences ───────────────────────────────────────
 
 export const interests = pgTable(
