@@ -27,11 +27,13 @@ export function newNonce(): string {
 
 /**
  * The ingest host of the configured Sentry DSN, or null when telemetry is
- * disabled. Without this allowance the browser blocks every Sentry envelope
- * under connect-src 'self', silently killing client error capture.
+ * disabled. Reads both spellings so a half-configured deploy cannot leave
+ * the client initialized but blocked. With the same-origin envelope tunnel
+ * this is a fallback for direct sends rather than the main path — without
+ * it the browser would block envelopes under connect-src 'self'.
  */
 function sentryIngestOrigin(): string | null {
-  const dsn = process.env.SENTRY_DSN;
+  const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN ?? process.env.SENTRY_DSN;
   if (!dsn) return null;
   try {
     const url = new URL(dsn);

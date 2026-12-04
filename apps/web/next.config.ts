@@ -25,7 +25,10 @@ const nextConfig: NextConfig = {
 };
 
 // Source-map upload and release injection run only when CI/CD provides Sentry
-// project credentials; local and telemetry-free deploys keep the plain config.
+// project credentials (the same commit therefore ships differently
+// instrumented artifacts with and without them); local and telemetry-free
+// deploys keep the plain config. An upload failure must degrade to
+// un-symbolicated traces, never fail the deploy.
 const sentryBuildOptions =
   process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT
     ? {
@@ -33,9 +36,9 @@ const sentryBuildOptions =
         project: process.env.SENTRY_PROJECT,
         authToken: process.env.SENTRY_AUTH_TOKEN,
         silent: true,
-        disableLogger: true,
+        errorHandler: (error: Error) => console.warn("[sentry]", error.message),
+        bundleSizeOptimizations: { excludeDebugStatements: true },
         widenClientFileUpload: true,
-        hideSourceMaps: true,
       }
     : null;
 

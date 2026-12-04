@@ -1,11 +1,14 @@
 import * as Sentry from "@sentry/nextjs";
 
 /**
- * Edge (proxy) Sentry init. Imported lazily from instrumentation.ts only when
- * SENTRY_DSN is present and Next runs the proxy on the edge runtime.
+ * Edge-runtime Sentry init. Imported lazily from instrumentation.ts when
+ * SENTRY_DSN is present and an edge runtime actually loads it. Nothing does
+ * today: Next 16 runs the proxy on the Node runtime and its errors are
+ * captured through onRequestError, so this stays errors-only and exists so
+ * a future edge-runtime route segment is already wired.
  */
 Sentry.init({
   dsn: process.env.SENTRY_DSN,
-  environment: process.env.SENTRY_ENVIRONMENT ?? process.env.VERCEL_ENV ?? "development",
-  release: process.env.VERCEL_GIT_COMMIT_SHA,
+  ...(process.env.VERCEL_ENV ? { environment: process.env.VERCEL_ENV } : {}),
+  ...(process.env.VERCEL_GIT_COMMIT_SHA ? { release: process.env.VERCEL_GIT_COMMIT_SHA } : {}),
 });

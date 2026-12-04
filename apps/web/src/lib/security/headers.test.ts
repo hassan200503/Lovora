@@ -45,6 +45,7 @@ describe("security headers", () => {
 
   it("keeps Sentry origins out of connect-src while telemetry is off", () => {
     vi.stubEnv("SENTRY_DSN", "");
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "");
     const connect = contentSecurityPolicy("n", { dev: false }).match(/connect-src[^;]*/)?.[0];
     expect(connect).not.toContain("sentry");
   });
@@ -53,6 +54,12 @@ describe("security headers", () => {
     vi.stubEnv("SENTRY_DSN", "https://examplePublicKey@o123456.ingest.sentry.io/7654321");
     const connect = contentSecurityPolicy("n", { dev: false }).match(/connect-src[^;]*/)?.[0];
     expect(connect).toContain("https://o123456.ingest.sentry.io");
+  });
+
+  it("accepts regional hosts and the client-side DSN spelling", () => {
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "https://examplePublicKey@o123456.ingest.de.sentry.io/7654321");
+    const connect = contentSecurityPolicy("n", { dev: false }).match(/connect-src[^;]*/)?.[0];
+    expect(connect).toContain("https://o123456.ingest.de.sentry.io");
   });
 
   it("ignores malformed or plain-http Sentry DSNs", () => {

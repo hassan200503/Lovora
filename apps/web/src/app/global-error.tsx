@@ -6,7 +6,9 @@ import { reportClientError } from "@/components/report-client-error";
 /**
  * The last boundary: renders when even the root layout failed, so it ships
  * its own minimal styles and cannot rely on the app's CSS. Still reports —
- * these are the crashes users remember.
+ * these are the crashes users remember. The digest rides along so the
+ * events-table row and the Sentry mirror group with the server-side
+ * onRequestError event for the same failure.
  */
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
