@@ -94,7 +94,10 @@ export async function POST(req: NextRequest) {
     unseenGallery: unseen,
     room: room ? { playing: room.playing, title: room.title ?? room.mediaTitle, bySlug: slugOf(room.updatedBy), updatedAt: room.updatedAt.toISOString() } : null,
     events: events.map((e) => ({ id: e.id, kind: e.kind, body: e.body, slug: slugOf(e.personId) ?? "" })),
-    lastEventId: Math.max(latest?.id ?? 0, ...events.map((e) => e.id)),
+    // Overflow: with more matching events than the limit, hold the cursor at
+    // the last delivered event so the rest arrive next beat instead of being
+    // skipped; closing the gap costs one indexed range re-scan.
+    lastEventId: (events.length === 10 ? events.at(-1)?.id : undefined) ?? Math.max(latest?.id ?? 0, ...events.map((e) => e.id)),
     chat,
     call,
   };
