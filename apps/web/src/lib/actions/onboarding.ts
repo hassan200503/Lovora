@@ -28,6 +28,7 @@ import {
   verifyTicket,
 } from "@/lib/auth/tickets";
 import { getDb } from "@/lib/db/client";
+import { track } from "@/lib/metrics/track";
 import { coupleMembers, couples } from "@/lib/db/schema";
 import { recordSignupConsents } from "@/lib/legal/consents";
 import { getCtx } from "@/lib/context";
@@ -148,6 +149,7 @@ export async function completeGoogleSignup(_: ActionState, fd: FormData): Promis
   }
 
   await recordSignupConsents(db, created.personId);
+  await track("signup_started", created.personId);
   jar.delete(GOOGLE_SIGNUP_COOKIE);
   await createSession({ personId: created.personId, slug: created.slug, version: created.sessionVersion });
   revalidatePath("/", "layout");
@@ -210,6 +212,7 @@ export async function joinWorld(_: ActionState, fd: FormData): Promise<ActionSta
   }
 
   await recordSignupConsents(db, joined.id);
+  await track("signup_started", joined.id);
   await holdSession(joined.id, joined.slug, joined.sessionVersion);
   return { ok: true, recoveryCode };
 }
