@@ -107,7 +107,7 @@ export default async function SettingsPage() {
                 <p className="eyebrow">One more step</p>
                 <h2 className="type-section-title mt-1.5">Invite your partner</h2>
                 <p className="mt-2 max-w-xl text-sm text-muted">Make a private link for your partner. It works once, expires after 7 days, and is replaced whenever you make a new one.</p>
-                <InvitePartner />
+                <InvitePartner worldName={ctx.relationship.name} />
               </section>
             )}
             <section id="plan" className="card mb-6 scroll-mt-24 p-5 sm:p-6">

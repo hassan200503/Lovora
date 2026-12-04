@@ -6,6 +6,7 @@ import { getDb } from "@/lib/db/client";
 import { and, eq } from "drizzle-orm";
 import { dailyAnswers, messages } from "@/lib/db/schema";
 import { InvitePartner } from "@/components/invite-partner";
+import { WelcomeChecklist } from "@/components/welcome-checklist";
 import { Starfield } from "@/components/home/sky";
 
 export const metadata: Metadata = { title: "Invite your person" };
@@ -27,16 +28,9 @@ export default async function WelcomeInvitePage() {
     db.select({ id: messages.id }).from(messages).where(eq(messages.coupleId, coupleId)).limit(1),
   ]);
   const done = {
-    invite: false,
     question: answers.length > 0,
     hello: sent.length > 0,
   };
-
-  const steps = [
-    { key: "invite", label: "Send your partner their invite", href: null, done: done.invite },
-    { key: "hello", label: "Say the first hello in chat", href: "/together/chat", done: done.hello },
-    { key: "question", label: "Answer today's question", href: "/together", done: done.question },
-  ] as const;
 
   return (
     <main className="min-h-dvh bg-[#07060a] sm:p-3 lg:p-4">
@@ -59,27 +53,12 @@ export default async function WelcomeInvitePage() {
 
           <div className="mt-8 rounded-[28px] border border-white/10 bg-white/[0.045] p-5 shadow-[0_40px_100px_-40px_rgb(0_0_0/0.8)] backdrop-blur-2xl sm:p-6">
             <h2 className="type-section-title">Their invitation</h2>
-            <InvitePartner />
+            <InvitePartner worldName={ctx.relationship.name} />
           </div>
 
           <div className="mt-6 rounded-[28px] border border-white/10 bg-white/[0.03] p-5 sm:p-6">
             <h2 className="type-section-title">First things worth doing</h2>
-            <ul className="mt-3 space-y-2.5">
-              {steps.map((s) => (
-                <li key={s.key} className="flex items-center gap-3 text-sm">
-                  <span aria-hidden className={s.done ? "text-[#9ad5a2]" : "text-white/35"}>
-                    {s.done ? "✓" : "○"}
-                  </span>
-                  {s.href && !s.done ? (
-                    <Link href={s.href} className="text-white/85 underline-offset-4 hover:underline">
-                      {s.label}
-                    </Link>
-                  ) : (
-                    <span className={s.done ? "text-white/45 line-through" : "text-white/85"}>{s.label}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <WelcomeChecklist helloDone={done.hello} questionDone={done.question} />
           </div>
 
           <div className="mt-8 flex justify-center">
