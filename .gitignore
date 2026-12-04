@@ -55,6 +55,10 @@ PASSWORDS*.md
 # gate-triage agent plans
 .loop/triage/
 
+# loop status and run logs stay local
+.loop/STATUS
+.loop/logs/
+
 # Netlify CLI link state and local deploy notes
 .netlify/
 DEPLOYED.local.md

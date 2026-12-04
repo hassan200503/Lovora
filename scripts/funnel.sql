@@ -70,10 +70,74 @@ limit 20;
 -- 6. Weekly active couples (either member did anything in the week):
 --    proxies "couples consistently using it" without extra beacons.
 select date_trunc('week', week) as week_start, active_couples from (
-  select generated_series::date as week,
+  select gs::date as week,
     (select count(distinct m.couple_id) from couple_members m
      join messages msg on msg.sender_id = m.person_id
-     where m.status = 'active' and msg.created_at > generated_series - interval '7 days'
-       and msg.created_at <= generated_series) as active_couples
-  from generate_series(date_trunc('week', now() - interval '5 weeks'), date_trunc('week', now()), interval '1 week')
+     where m.status = 'active' and msg.created_at > gs - interval '7 days'
+       and msg.created_at <= gs) as active_couples
+  from generate_series(date_trunc('week', now() - interval '5 weeks'), date_trunc('week', now()), interval '1 week') as gs
 ) t order by week_start;
+
+-- 7. Invite outcomes for the last 30 days: the product's core loop, since a
+--    world holds exactly two people. Sent → accepted within 72 hours,
+--    revoked, or left to expire.
+select
+  count(*)                                                        as invites_created,
+  count(*) filter (where accepted_at is not null)                  as accepted,
+  count(*) filter (where accepted_at is not null
+                     and accepted_at - created_at <= interval '72 hours') as accepted_within_72h,
+  count(*) filter (where revoked_at is not null)                   as revoked,
+  count(*) filter (where accepted_at is null and revoked_at is null
+                     and expires_at < now())                       as expired_pending,
+  round(100.0 * count(*) filter (where accepted_at is not null)
+        / greatest(count(*), 1), 1)                                as accept_pct
+from invitations
+where created_at > now() - interval '30 days';
+
+-- 8. Pair activation for couples formed in the last 30 days: both slots
+--    active, both members having sent a message, and shared media or a kept
+--    ritual — the "both people actually showed up" bar.
+select
+  count(*)                              as couples_30d,
+  count(*) filter (where both_members)  as both_members_active,
+  count(*) filter (where both_messaged) as both_messaged,
+  count(*) filter (where shared_media)  as shared_media,
+  count(*) filter (where kept_ritual)   as kept_ritual
+from (
+  select c.id,
+    (select count(*) from couple_members cm
+      where cm.couple_id = c.id and cm.status = 'active') = 2 as both_members,
+    (select count(distinct m.sender_id) from messages m
+      where m.couple_id = c.id
+        and m.sender_id in (select cm.person_id from couple_members cm
+                            where cm.couple_id = c.id and cm.status = 'active')
+        and m.deleted_at is null) = 2 as both_messaged,
+    exists (select 1 from media me where me.couple_id = c.id)
+      or exists (select 1 from photos ph where ph.couple_id = c.id) as shared_media,
+    exists (select 1 from ritual_checks rc where rc.couple_id = c.id) as kept_ritual
+  from couples c
+  where c.created_at > now() - interval '30 days'
+) t;
+
+-- 9. Pair-retention cohorts: couples formed per week (last 60 days) and, of
+--    those, the share whose pair was active (either member sent a message)
+--    within 7 days of forming and again on days 8–14.
+select
+  date_trunc('week', c.created_at)  as formed_week,
+  count(*)                           as couples_formed,
+  count(*) filter (where d7.active)  as active_within_7d,
+  count(*) filter (where d14.active) as active_days_8_14
+from couples c
+left join lateral (
+  select exists (select 1 from messages m
+    where m.couple_id = c.id and m.created_at >= c.created_at
+      and m.created_at < c.created_at + interval '7 days') as active
+) d7 on true
+left join lateral (
+  select exists (select 1 from messages m
+    where m.couple_id = c.id and m.created_at >= c.created_at + interval '7 days'
+      and m.created_at < c.created_at + interval '14 days') as active
+) d14 on true
+where c.created_at > now() - interval '60 days'
+group by 1
+order by 1;

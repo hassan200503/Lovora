@@ -177,6 +177,7 @@ Read the detailed [security notes](docs/SECURITY.md), [privacy design](docs/PRIV
 - [Runbook](docs/RUNBOOK.md)
 - [Verification notes](docs/VERIFICATION.md)
 - [Feature parity](docs/PARITY.md)
+- [Growth and retention plan](docs/GROWTH.md)
 
 ## Contributing
 
