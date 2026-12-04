@@ -7,9 +7,12 @@ export const dynamic = "force-dynamic";
 
 /** Only same-origin absolute paths; anything else falls back to home. */
 function safeNext(value: string | null): string {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/";
+  // Control characters are stripped first: WHATWG URL parsing ignores tabs
+  // and newlines, so "/\t/evil.com" would otherwise survive these checks and
+  // parse as a protocol-relative redirect off-site.
+  const clean = value?.replace(/[\u0000-\u001f\u007f]/g, "") ?? "";
+  return clean.startsWith("/") && !clean.startsWith("//") ? clean : "/";
 }
-
 /** Turns the post-signup ticket into a session once the recovery code is saved. */
 export async function GET(request: Request) {
   const jar = await cookies();
