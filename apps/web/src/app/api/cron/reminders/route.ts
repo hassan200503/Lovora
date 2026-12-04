@@ -121,7 +121,7 @@ async function handle(req: NextRequest) {
   let ritualNudges = 0;
   let weeklyNudges = 0;
   for (const m of cohort) {
-    if (localHour(m.timezone, now) === 20 && !answered.has(m.personId)) {
+    if (localHour(m.timezone, now) >= 20 && localHour(m.timezone, now) <= 21 && !answered.has(m.personId)) {
       questions += await pushTo(
         [m.personId],
         {
@@ -135,7 +135,7 @@ async function handle(req: NextRequest) {
       );
     }
     const ritual = pendingRituals.get(m.coupleId);
-    if (localHour(m.timezone, now) === 12 && ritual) {
+    if (localHour(m.timezone, now) >= 12 && localHour(m.timezone, now) <= 13 && ritual) {
       ritualNudges += await pushTo(
         [m.personId],
         {
@@ -149,7 +149,7 @@ async function handle(req: NextRequest) {
       );
     }
     const weekly = pendingWeekly.get(m.coupleId);
-    if (localHour(m.timezone, now) === 12 && localWeekday(m.timezone, now) === 4 && weekly) {
+    if (localHour(m.timezone, now) >= 12 && localHour(m.timezone, now) <= 13 && localWeekday(m.timezone, now) === 4 && weekly) {
       weeklyNudges += await pushTo(
         [m.personId],
         {

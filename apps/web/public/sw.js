@@ -95,7 +95,7 @@ self.addEventListener("push", (event) => {
         await self.registration.showNotification(data.title || "Lovora", {
           body: data.body || "",
           tag: data.tag || "reminder",
-          renotify: true,
+          renotify: false, // same-tag re-pushes (a re-run inside the send window) replace silently instead of re-alerting
           icon: ICON,
           badge: ICON,
           timestamp: Date.now(),
