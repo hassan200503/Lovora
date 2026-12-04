@@ -514,6 +514,12 @@ export function ChatView({
             ))}
           </div>
         )}
+        {chat.ready && messages.length === 0 && outbox.length === 0 && (
+          <div className="mx-auto my-10 max-w-sm rounded-2xl border border-gold-2/40 bg-gold-soft/60 px-5 py-6 text-center">
+            <p className="font-lux text-xl text-ink">Say hello to {first}</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">Your world starts with a first message — it lands right here, just for the two of you.</p>
+          </div>
+        )}
         {chat.ready && !hasMore && (
           <div className="mx-auto my-5 max-w-xs rounded-2xl border border-gold-2/40 bg-gold-soft/60 px-4 py-3 text-center text-xs leading-relaxed text-muted">
             <span className="font-semibold text-ink">Every conversation is part of the journey.</span> Messages here are private to {first} and you.
