@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Fraunces, Inter, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import { Providers } from "@/components/providers";
 import { Nav } from "@/components/nav";
@@ -13,10 +13,19 @@ import { BRAND } from "@lovora/domain";
 import { baseDark, baseLight } from "@lovora/ui-tokens";
 import "./globals.css";
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], axes: ["SOFT", "opsz"] });
-const cormorant = Cormorant_Garamond({ variable: "--font-cormorant", subsets: ["latin"], style: ["normal", "italic"] });
-const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
+// Self-hosted under the SIL Open Font License 1.1 (see ./LICENSE) so builds
+// never depend on fonts.googleapis.com reachability.
+const inter = localFont({ src: "../fonts/inter-latin.woff2", variable: "--font-inter", display: "swap", weight: "100 900" });
+const fraunces = localFont({ src: "../fonts/fraunces-latin.woff2", variable: "--font-fraunces", display: "swap", weight: "100 900" });
+const cormorant = localFont({
+  src: [
+    { path: "../fonts/cormorant-latin.woff2", weight: "300 700", style: "normal" },
+    { path: "../fonts/cormorant-latin-italic.woff2", weight: "300 700", style: "italic" },
+  ],
+  variable: "--font-cormorant",
+  display: "swap",
+});
+const jetbrains = localFont({ src: "../fonts/jetbrains-latin.woff2", variable: "--font-jetbrains", display: "swap", weight: "100 800" });
 
 export const metadata: Metadata = {
   title: { default: BRAND.name, template: `%s · ${BRAND.name}` },
