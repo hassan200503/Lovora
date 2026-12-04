@@ -1,9 +1,10 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, gte, isNull, lte } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { coupleMembers, dailyAnswers, people, profiles, pushSubscriptions, ritualChecks, rituals } from "@/lib/db/schema";
 import { nairobiDay } from "@/lib/together/questions";
+import { weekStart } from "@/lib/rituals/queries";
 import { pushTo } from "@/lib/push/server";
 
 export const maxDuration = 60;
@@ -25,13 +26,25 @@ function localHour(timezone: string | null, now: Date): number {
     return Number(new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", hour: "2-digit", hourCycle: "h23" }).format(now));
   }
 }
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** Local weekday (0=Sunday..6) in a member's IANA timezone; UTC when the zone is unknown. */
+function localWeekday(timezone: string | null, now: Date): number {
+  try {
+    return Math.max(0, WEEKDAYS.indexOf(new Intl.DateTimeFormat("en-GB", { timeZone: timezone || "UTC", weekday: "short" }).format(now)));
+  } catch {
+    return 0;
+  }
+}
 
 /**
  * Runs hourly (GitHub Actions, `Authorization: Bearer $CRON_SECRET`).
  *
- * Two habit loops, each sent once per person per day at their own local hour:
+ * Three habit loops, each sent once per person per day at their own local hour:
  *  20:00 — tonight's daily question, if this person hasn't answered yet;
- *  12:00 — a nudge when the couple has a daily ritual nobody has checked off.
+ *  12:00 — a nudge when the couple has a daily ritual nobody has checked off;
+ *  12:00 on Thursdays — a weekly ritual still unkept this week ("half the
+ *  week left"), once per couple per week.
  * The canonical day is `nairobiDay` (the app's own day boundary), and the
  * notification tag pins one notification per couple per day, so re-runs
  * deduplicate instead of nagging.
@@ -84,8 +97,29 @@ async function handle(req: NextRequest) {
     if (!pendingRituals.has(r.coupleId)) pendingRituals.set(r.coupleId, r.title);
   }
 
+  // Weekly rituals are due once per week (Sunday-based, like the board).
+  const week = weekStart(day);
+  const coupleWeekly = await db
+    .select({ id: rituals.id, coupleId: rituals.coupleId, title: rituals.title })
+    .from(rituals)
+    .where(and(isNull(rituals.archivedAt), eq(rituals.cadence, "weekly")));
+  const checkedThisWeek = new Set(
+    (
+      await db
+        .select({ ritualId: ritualChecks.ritualId })
+        .from(ritualChecks)
+        .where(and(gte(ritualChecks.day, week), lte(ritualChecks.day, day)))
+    ).map((r) => r.ritualId),
+  );
+  const pendingWeekly = new Map<string, string>(); // coupleId -> first unkept weekly ritual title
+  for (const r of coupleWeekly) {
+    if (checkedThisWeek.has(r.id)) continue;
+    if (!pendingWeekly.has(r.coupleId)) pendingWeekly.set(r.coupleId, r.title);
+  }
+
   let questions = 0;
   let ritualNudges = 0;
+  let weeklyNudges = 0;
   for (const m of cohort) {
     if (localHour(m.timezone, now) === 20 && !answered.has(m.personId)) {
       questions += await pushTo(
@@ -114,9 +148,23 @@ async function handle(req: NextRequest) {
         { ttl: 6 * 3600, urgency: "normal" },
       );
     }
+    const weekly = pendingWeekly.get(m.coupleId);
+    if (localHour(m.timezone, now) === 12 && localWeekday(m.timezone, now) === 4 && weekly) {
+      weeklyNudges += await pushTo(
+        [m.personId],
+        {
+          type: "reminder",
+          title: `${weekly} still fits this week`,
+          body: "Half the week left — put it on the calendar together.",
+          url: "/together/rituals",
+          tag: `ritualw-${m.coupleId}-${week}`,
+        },
+        { ttl: 4 * 24 * 3600, urgency: "normal" },
+      );
+    }
   }
 
-  return NextResponse.json({ ranAt: now.toISOString(), day, questions, ritualNudges });
+  return NextResponse.json({ ranAt: now.toISOString(), day, week, questions, ritualNudges, weeklyNudges });
 }
 
 export const GET = handle;
