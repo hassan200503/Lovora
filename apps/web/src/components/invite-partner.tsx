@@ -15,7 +15,12 @@ export const INVITE_CREATED_EVENT = "lovora:invite-created";
  * WhatsApp's composer otherwise — because a bare token link gives the
  * partner no reason to trust it.
  */
-export function InvitePartner({ worldName }: { worldName?: string }) {
+/** UTC-pinned so the server render and the client agree on the date. */
+function expiryDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en", { timeZone: "UTC", month: "short", day: "numeric" });
+}
+
+export function InvitePartner({ worldName, pendingExpiresAt }: { worldName?: string; pendingExpiresAt?: string | null }) {
   const [state, create, pending] = useActionState(createPartnerInvite, null);
   const [revokedPath, setRevokedPath] = useState<string | null>(null);
   const [copying, startCopy] = useTransition();
@@ -93,11 +98,19 @@ export function InvitePartner({ worldName }: { worldName?: string }) {
           </div>
         </>
       ) : (
-        <form action={create}>
-          <button className="btn" disabled={pending}>
-            {pending ? "Creating…" : "Create invite link"}
-          </button>
-        </form>
+        <>
+          {pendingExpiresAt && (
+            <p role="status" className="text-sm leading-relaxed text-muted">
+              Your invitation is still waiting for your partner — it expires {expiryDate(pendingExpiresAt)}. The link was shown only once, so if it was lost, create a fresh one below; the
+              old link stops working the moment you do.
+            </p>
+          )}
+          <form action={create}>
+            <button className="btn" disabled={pending}>
+              {pending ? "Creating…" : pendingExpiresAt ? "Create a fresh link" : "Create invite link"}
+            </button>
+          </form>
+        </>
       )}
       {state?.error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{state.error}</p>}
       {revokedPath && !path && <p role="status" className="text-sm text-muted">The old link no longer works. Create a new one whenever you&apos;re ready.</p>}

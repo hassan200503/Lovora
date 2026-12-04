@@ -2,6 +2,7 @@ import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { requireCtx } from "@/lib/context";
 import { getDb } from "@/lib/db/client";
+import { pendingInvitation } from "@/lib/auth/invite";
 import { preferences } from "@/lib/db/schema";
 import { personTopics } from "@/lib/trends/query";
 import { SOURCES } from "@/lib/trends/sources";
@@ -58,7 +59,11 @@ export default async function SettingsPage() {
   const ctx = await requireCtx();
   const me = ctx.me;
   const db = await getDb();
-  const [pref] = await db.select().from(preferences).where(eq(preferences.personId, me.id));
+  const [[pref], pending] = await Promise.all([
+    db.select().from(preferences).where(eq(preferences.personId, me.id)),
+    pendingInvitation(db, ctx.relationship.id),
+  ]);
+  const pendingExpiresAt = pending?.expiresAt.toISOString() ?? null;
   const topics = await personTopics(me.id);
   const followed = SOURCES.filter((s) => topics.includes(s.topic));
   const categories = topics.flatMap((t) => [...TOPICS[t].categories.map((c) => c.name), TOPICS[t].fallbackCategory]);
@@ -107,7 +112,7 @@ export default async function SettingsPage() {
                 <p className="eyebrow">One more step</p>
                 <h2 className="type-section-title mt-1.5">Invite your partner</h2>
                 <p className="mt-2 max-w-xl text-sm text-muted">Make a private link for your partner. It works once, expires after 7 days, and is replaced whenever you make a new one.</p>
-                <InvitePartner worldName={ctx.relationship.name} />
+                <InvitePartner worldName={ctx.relationship.name} pendingExpiresAt={pendingExpiresAt} />
               </section>
             )}
             <section id="plan" className="card mb-6 scroll-mt-24 p-5 sm:p-6">

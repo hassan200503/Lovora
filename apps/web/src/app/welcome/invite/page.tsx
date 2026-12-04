@@ -7,6 +7,7 @@ import { and, eq } from "drizzle-orm";
 import { dailyAnswers, messages } from "@/lib/db/schema";
 import { InvitePartner } from "@/components/invite-partner";
 import { WelcomeChecklist } from "@/components/welcome-checklist";
+import { pendingInvitation } from "@/lib/auth/invite";
 import { Starfield } from "@/components/home/sky";
 
 export const metadata: Metadata = { title: "Invite your person" };
@@ -23,9 +24,10 @@ export default async function WelcomeInvitePage() {
 
   const db = await getDb();
   const coupleId = ctx.relationship.id;
-  const [answers, sent] = await Promise.all([
+  const [answers, sent, pending] = await Promise.all([
     db.select({ personId: dailyAnswers.personId }).from(dailyAnswers).where(and(eq(dailyAnswers.coupleId, coupleId), eq(dailyAnswers.personId, ctx.me.id))).limit(1),
     db.select({ id: messages.id }).from(messages).where(eq(messages.coupleId, coupleId)).limit(1),
+    pendingInvitation(db, coupleId),
   ]);
   const done = {
     question: answers.length > 0,
@@ -53,7 +55,7 @@ export default async function WelcomeInvitePage() {
 
           <div className="mt-8 rounded-[28px] border border-white/10 bg-white/[0.045] p-5 shadow-[0_40px_100px_-40px_rgb(0_0_0/0.8)] backdrop-blur-2xl sm:p-6">
             <h2 className="type-section-title">Their invitation</h2>
-            <InvitePartner worldName={ctx.relationship.name} />
+            <InvitePartner worldName={ctx.relationship.name} pendingExpiresAt={pending?.expiresAt.toISOString() ?? null} />
           </div>
 
           <div className="mt-6 rounded-[28px] border border-white/10 bg-white/[0.03] p-5 sm:p-6">

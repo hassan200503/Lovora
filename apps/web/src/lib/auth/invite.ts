@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { invitations } from "@/lib/db/schema";
 
@@ -64,6 +64,24 @@ export async function consumeInvitation(tx: Tx, invitationId: string, personId: 
     .where(and(eq(invitations.id, invitationId), isNull(invitations.acceptedAt), isNull(invitations.revokedAt), gt(invitations.expiresAt, now)))
     .returning({ id: invitations.id });
   return rows.length === 1;
+}
+
+/** The couple's live invitation, if one is waiting: not accepted, not revoked, not expired. */
+export async function pendingInvitation(db: Db, coupleId: string): Promise<{ expiresAt: Date } | null> {
+  const [row] = await db
+    .select({ expiresAt: invitations.expiresAt })
+    .from(invitations)
+    .where(
+      and(
+        eq(invitations.coupleId, coupleId),
+        isNull(invitations.acceptedAt),
+        isNull(invitations.revokedAt),
+        gt(invitations.expiresAt, new Date()),
+      ),
+    )
+    .orderBy(desc(invitations.createdAt))
+    .limit(1);
+  return row ?? null;
 }
 
 export async function revokeInvitations(db: Db, coupleId: string): Promise<void> {
