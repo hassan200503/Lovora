@@ -15,6 +15,11 @@ const RATE_LIMIT = 120;
 const RATE_WINDOW_MS = 60_000;
 
 export async function POST(req: Request): Promise<Response> {
+  // The SDK answers 500 "Tunnel not configured" when the server SDK has no
+  // client; disabled telemetry is a service state, not a server error, so
+  // intercept it before any work happens. The browser SDK drops the envelope
+  // and retries later, which is exactly right for a telemetry outage.
+  if (!process.env.SENTRY_DSN) return new Response(null, { status: 503 });
   const length = Number(req.headers.get("content-length") ?? "0");
   if (Number.isFinite(length) && length > MAX_ENVELOPE_BYTES) return new Response(null, { status: 413 });
   const brake = await consumeRate("sentry_tunnel", await clientIp(), RATE_LIMIT, RATE_WINDOW_MS);

@@ -19,11 +19,21 @@ const post = (headers: Record<string, string> = {}) =>
 
 afterEach(() => {
   vi.clearAllMocks();
+  vi.unstubAllEnvs();
   vi.mocked(consumeRate).mockResolvedValue({ ok: true });
 });
 
 describe("Sentry envelope tunnel", () => {
+  it("answers 503 while telemetry is disabled, before any forwarding", async () => {
+    vi.stubEnv("SENTRY_DSN", "");
+    const res = await POST(post({ "content-length": "2" }));
+    expect(res.status).toBe(503);
+    expect(sdkForward).not.toHaveBeenCalled();
+    expect(consumeRate).not.toHaveBeenCalled();
+  });
+
   it("forwards envelopes within the size and rate limits", async () => {
+    vi.stubEnv("SENTRY_DSN", "https://examplePublicKey@o123456.ingest.sentry.io/7654321");
     const res = await POST(post({ "content-length": "2" }));
     expect(res.status).toBe(200);
     expect(sdkForward).toHaveBeenCalledTimes(1);
@@ -31,12 +41,14 @@ describe("Sentry envelope tunnel", () => {
   });
 
   it("rejects oversized envelopes before any forwarding", async () => {
+    vi.stubEnv("SENTRY_DSN", "https://examplePublicKey@o123456.ingest.sentry.io/7654321");
     const res = await POST(post({ "content-length": String(2_000_000) }));
     expect(res.status).toBe(413);
     expect(sdkForward).not.toHaveBeenCalled();
   });
 
   it("stops forwarding when the rate brake trips", async () => {
+    vi.stubEnv("SENTRY_DSN", "https://examplePublicKey@o123456.ingest.sentry.io/7654321");
     vi.mocked(consumeRate).mockResolvedValue({ ok: false, retryAfterSeconds: 30 });
     const res = await POST(post({ "content-length": "2" }));
     expect(res.status).toBe(429);
