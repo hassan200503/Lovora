@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, ne } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, ne, sql } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { getCtx } from "@/lib/context";
 import { getDb } from "@/lib/db/client";
@@ -44,7 +44,16 @@ export async function POST(req: NextRequest) {
   await db
     .insert(presence)
     .values({ personId: ctx.me.id, lastSeenAt: now, place })
-    .onConflictDoUpdate({ target: presence.personId, set: { lastSeenAt: now, place } });
+    // A visible tab beats every 2-15s; rewriting the row each beat is pure
+    // churn. Write only when the row is too stale to still read as online
+    // (ONLINE_MS is 70s) or the place changed — leave beacons always land.
+    .onConflictDoUpdate({
+      target: presence.personId,
+      set: { lastSeenAt: now, place },
+      setWhere: body.leave
+        ? undefined
+        : sql`${presence.lastSeenAt} < ${new Date(now.getTime() - 40_000)} or ${presence.place} is distinct from excluded.place`,
+    });
   if (body.leave) return new NextResponse(null, { status: 204 });
 
   const partnerIds = ctx.partners.map((p) => p.id);
