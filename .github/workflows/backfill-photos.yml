@@ -1,0 +1,29 @@
+# Photos uploaded before object storage were stored as base64 inside
+# Postgres. This calls /api/cron/backfill-photos once an hour; each run
+# moves the oldest 50 to the couple's storage and empties the row. Once
+# the route reports remaining: 0, this workflow can be deleted.
+#
+# Secret needed: CRON_SECRET and APP_URL (the same values set in Vercel).
+name: Backfill photos to storage
+
+on:
+  schedule:
+    - cron: "41 * * * *" # hourly, off the top of the hour
+  workflow_dispatch: {}
+
+concurrency:
+  group: backfill-photos
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the backfill endpoint
+        run: |
+          code=$(curl -sS -o /tmp/backfill.json -w "%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.APP_URL }}/api/cron/backfill-photos")
+          cat /tmp/backfill.json
+          test "$code" = 200
