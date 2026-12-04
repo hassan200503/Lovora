@@ -4,6 +4,7 @@ import { and, eq, isNotNull, lt, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { auditLog, coupleMembers, couples, events, media, people, photos } from "@/lib/db/schema";
 import { remove } from "@/lib/media/storage";
+import { findDueCouples } from "@/lib/privacy/purge";
 
 export const maxDuration = 60;
 
@@ -32,20 +33,7 @@ async function handle(req: NextRequest) {
   if (!authorized(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const db = await getDb();
   const cutoff = new Date(Date.now() - GRACE_MS);
-
-  const deadCouples = await db
-    .select({
-      id: coupleMembers.coupleId,
-      lastDeletion: sql<string>`max(${people.deletionRequestedAt})`,
-      memberCount: sql<number>`count(*)::int`,
-      activeCount: sql<number>`count(*) filter (where ${coupleMembers.status} = 'active')::int`,
-    })
-    .from(coupleMembers)
-    .innerJoin(people, eq(people.id, coupleMembers.personId))
-    .where(isNotNull(people.deletionRequestedAt))
-    .groupBy(coupleMembers.coupleId);
-
-  const due = deadCouples.filter((c) => c.activeCount === 0 && c.memberCount > 0 && new Date(c.lastDeletion) < cutoff);
+  const due = await findDueCouples(db, cutoff);
   let purgedCouples = 0;
   let purgedPeople = 0;
 
