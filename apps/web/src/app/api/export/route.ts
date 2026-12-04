@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { eq, inArray } from "drizzle-orm";
 import { getCtx } from "@/lib/context";
 import { getDb } from "@/lib/db/client";
+import { readObject } from "@/lib/media/storage";
 import {
   auditLog,
   calls,
@@ -104,6 +105,7 @@ export async function GET() {
         id: photos.id,
         mime: photos.mime,
         bytes: photos.bytes,
+        sizeBytes: photos.sizeBytes,
         path: photos.path,
         width: photos.width,
         height: photos.height,
@@ -140,6 +142,26 @@ export async function GET() {
   ]);
 
   const exportedAt = new Date().toISOString();
+  // Storage-backed photos are inlined (same dataUrl shape as legacy rows)
+  // while the running total stays inside the budget, so the archive keeps
+  // its photos after sign-out; anything past the budget falls back to its
+  // member-only URL.
+  const INLINE_BUDGET = 20 * 1024 * 1024;
+  let inlined = 0;
+  const photoExports = await Promise.all(
+    photoRows.map(async (p) => {
+      if (!p.path) return { ...p, path: undefined, dataUrl: `data:${p.mime};base64,${p.bytes}` };
+      const size = p.sizeBytes ?? 0;
+      if (size > 0 && inlined + size <= INLINE_BUDGET) {
+        const buf = await readObject(p.path).catch(() => null);
+        if (buf) {
+          inlined += buf.length;
+          return { ...p, path: undefined, bytes: undefined, dataUrl: `data:${p.mime};base64,${buf.toString("base64")}` };
+        }
+      }
+      return { ...p, path: undefined, bytes: undefined, url: `/api/photos/${p.id}` };
+    }),
+  );
   const payload = {
     app: "lovora",
     schemaVersion: 1,
@@ -158,7 +180,7 @@ export async function GET() {
     messages: messageRows,
     // Storage-backed photos export as private serving URLs (the archive opens
     // while signed in); legacy rows keep their inline data URLs.
-    photos: photoRows.map((p) => (p.path ? { ...p, path: undefined, url: `/api/photos/${p.id}` } : { ...p, dataUrl: `data:${p.mime};base64,${p.bytes}` })),
+    photos: photoExports,
     media: mediaRows.map((m) => ({ ...m, note: "file contents stay in object storage; fetch their url while signed in" })),
     mediaReactions: reactionRows,
     mediaComments: commentRows,

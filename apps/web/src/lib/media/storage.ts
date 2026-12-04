@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { mkdir, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { sql } from "drizzle-orm";
 
@@ -187,4 +187,23 @@ export async function putObject(p: string, body: Buffer, contentType: string): P
     return;
   }
   throw new Error("Object storage is not configured");
+}
+
+/**
+ * Server-side read for small objects. The export budget decides when to use
+ * it — never for on-demand page loads, which go through signed URLs instead.
+ */
+export async function readObject(p: string): Promise<Buffer | null> {
+  const mode = storageMode();
+  if (mode === "blob") {
+    const url = await viewUrl(p).catch(() => null);
+    if (!url) return null;
+    const res = await fetch(url).catch(() => null);
+    if (!res || !res.ok) return null;
+    return Buffer.from(await res.arrayBuffer());
+  }
+  if (mode === "local") {
+    return readFile(path.join(LOCAL_ROOT, p)).catch(() => null);
+  }
+  return null;
 }
