@@ -1,12 +1,14 @@
 # Deploying Lovora for free (no credit card)
 
-Hosting: **Neon** (Postgres), **Vercel Hobby** (the website — free, no card, personal non-commercial use) and **GitHub Actions** (the scheduled trend refresh). Netlify works too (netlify.toml is included), but the Netlify team used for RentManager had run out of free credits in September 2026, which pauses production deploys.
+Hosting: **Neon** (Postgres), **Vercel Hobby** (the website — free, no card, personal non-commercial use) and **GitHub Actions** (the scheduled jobs). Netlify works too (netlify.toml is included), but the Netlify team used for RentManager had run out of free credits in September 2026, which pauses production deploys.
 
 ## Quickest path: Vercel
 
 1. Sign in at vercel.com with GitHub.
 2. **Add New → Project →** import your copy of this repository (allow Vercel access to it). Set **Root Directory** to `apps/web`; Vercel installs the pnpm workspace from the repo root and builds the web app.
-3. Add one environment variable, `DATABASE_URL` (the Neon pooled string). Session cookies are signed with a key derived from it, so nothing else is required.
+3. Add two environment variables:
+   - `DATABASE_URL`: the Neon pooled string.
+   - `SESSION_SECRET`: 32+ random characters (`node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`). Production requires it — signing sessions with the database URL would let anyone holding that URL (a CI secret, a log line, a breached laptop) forge sign-ins. Resetting it signs everyone out, which is exactly what a suspected compromise needs.
 4. Deploy. Every push to `main` redeploys automatically, and each build applies any new database migrations first (`pnpm vercel-build`), so new features never run ahead of their tables.
 5. Set `APP_URL` to the public origin (for example `https://lovora-app.vercel.app`, no trailing slash). It is used in emailed links and the Google redirect.
 
@@ -91,9 +93,27 @@ On a free key, Google Search grounding may not be available and busy models some
 
 The free tier is 10,000 units/day. A search costs 100 units; results are requested with only the fields the cards render, and the first card paints before duration and views arrive from a second, 1-unit details call. Everything is cached globally for 30 minutes, so both of you — and repeat visits — share the same upstream calls. If the daily limit is reached, the panel explains it and recovers when Google's quota resets. Videos stay on YouTube's privacy-enhanced player; nothing is downloaded.
 
+### Shared photo storage: Vercel Blob (about 5 minutes, free 1 GB)
+
+Photos, album art and avatars are stored in Vercel Blob. In Vercel open your project → **Storage** → **Create Database → Blob**, then link it to the project: Vercel adds `BLOB_READ_WRITE_TOKEN` (and `BLOB_STORE_ID`); either variable switches storage on. Redeploy and the gallery accepts uploads.
+
+Without it, the site still works on your own machine (files land in `.data/media`), but on Vercel photo and avatar uploads stay switched off and the hourly photo backfill skips, so nothing can be uploaded. Limits: 25 MB per photo, 150 MB per video, 1 GB total on the free plan — long videos belong on YouTube. Any host can use Blob: create the store in any Vercel project's Storage tab and copy the two variables into that host.
+
 ### Call alerts when the site is closed
 
-Nothing to configure: push keys are derived from `DATABASE_URL` (or `SESSION_SECRET`). After signing in on each phone or computer, tap **Turn on notifications** when asked (or later in **Settings → Calls & alerts**). From then on calls ring and messages pop up on that device even when the site is closed or you've signed out. On an iPhone, first open the site in Safari → Share → **Add to Home Screen**, then sign in from the Home Screen app and turn alerts on there.
+Nothing to configure: push keys are derived from `SESSION_SECRET` (or `DATABASE_URL` locally). After signing in on each phone or computer, tap **Turn on notifications** when asked (or later in **Settings → Calls & alerts**). From then on calls ring and messages pop up on that device even when the site is closed or you've signed out. On an iPhone, first open the site in Safari → Share → **Add to Home Screen**, then sign in from the Home Screen app and turn alerts on there.
+
+### Error tracking: Sentry (optional, free)
+
+Sentry captures every unhandled server, proxy and browser error, groups it with its release, and alerts you — deploys without it behave identically and send nothing.
+
+1. Create a project at sentry.io (platform **Next.js**, free tier) and copy the **DSN**.
+2. In Vercel add two variables with the **same DSN value**, then redeploy:
+   - `SENTRY_DSN` — server and proxy errors.
+   - `NEXT_PUBLIC_SENTRY_DSN` — browser errors.
+3. Optional, for readable stack traces: `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN` (sentry.io → Settings → Auth Tokens). Builds then upload source maps, and a failed upload only logs a warning — it never fails the deploy.
+
+How it behaves: browser errors travel through your own domain at `/api/sentry-tunnel`, so ad-blockers that drop sentry.io can't blind you, and with `SENTRY_DSN` unset that endpoint answers 503 while browsers quietly retry — adding the variable later just switches capture on. Client errors also keep flowing into the app's own events table whether or not Sentry is on. Performance traces sample at 10% by default; set `SENTRY_TRACES_SAMPLE_RATE=0` to turn them off without a code change. Each event is stamped with the release (the commit SHA Vercel provides), so you can tell a bad deploy from an old one.
 
 > Free-tier limits change. Before relying on them, re-check each provider's current pricing page: Neon's free plan, Netlify's free plan (function timeouts, build minutes), and GitHub Actions minutes for **private** repositories.
 
@@ -122,21 +142,29 @@ Neon's free compute scales to zero when idle, so the first visit after a quiet s
 3. Under **Site configuration → Environment variables**, add:
    - `DATABASE_URL`: the Neon pooled string
    - `SESSION_SECRET`: 32+ random characters (`node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`)
+   - `APP_URL`: your site origin (no trailing slash)
    - `CRON_SECRET`: another random string (only needed if you use the HTTP trigger)
 4. Deploy. You get a free `*.netlify.app` address; a custom domain is optional and is the only thing here that costs money.
 
-## 3. Live trends: GitHub Actions
+## 3. Scheduled jobs: GitHub Actions
 
-`.github/workflows/ingest.yml` runs every 2 hours. It checks out the code and runs `pnpm ingest` directly against Neon, so no web-function timeout applies.
+Four workflows keep the site fresh without any always-on server:
 
-1. In GitHub, go to **Settings → Secrets and variables → Actions** and add `DATABASE_URL`.
+| Workflow | Schedule | What it does |
+| --- | --- | --- |
+| `ingest.yml` | every 2 hours | refreshes due research and trend sources directly against Neon, so no web-function timeout applies |
+| `reminders.yml` | hourly | fires the weekly ritual nudge at each person's local noon (the route checks timezones, so one hourly call covers the day) |
+| `purge.yml` | daily | erases data past the deletion grace period (the route re-checks it, so a missed day only delays the purge) |
+| `backfill-photos.yml` | hourly | moves the oldest 50 in-database photos into Blob per run; once it reports `remaining: 0` the workflow can be deleted |
+
+1. In GitHub, go to **Settings → Secrets and variables → Actions** and add `DATABASE_URL`, `APP_URL` (the public origin, no trailing slash) and `CRON_SECRET` (any long random string — the same value goes into your host's environment so the routes accept the calls).
 2. Open **Actions → Ingest trends → Run workflow** once to confirm it works.
 
-Each run takes about 2 minutes, roughly 720 minutes a month at this schedule. Keep that inside your private-repo free minutes; if you need headroom, change the cron to every 3 hours. As a backup, the site also refreshes due sources on its own when a visitor arrives after a gap.
+Each ingest run takes about 2 minutes, roughly 720 minutes a month at this schedule. Keep that inside your private-repo free minutes; if you need headroom, change the cron to every 3 hours. As a backup, the site also refreshes due sources on its own when a visitor arrives after a gap.
 
 ### Optional HTTP trigger
 
-`GET/POST /api/cron/ingest` with `Authorization: Bearer $CRON_SECRET` runs one short (8-second) batch. Any source it doesn't reach stays due for the next call. A free cron-job.org job can call it hourly as a second heartbeat.
+`GET/POST /api/cron/ingest`, `/api/cron/reminders`, `/api/cron/purge` and `/api/cron/backfill-photos` all accept `Authorization: Bearer $CRON_SECRET` and run one short batch. Any source it doesn't reach stays due for the next call. A free cron-job.org job can call them as a second heartbeat.
 
 ## Costs
 
