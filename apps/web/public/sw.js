@@ -104,7 +104,6 @@ self.addEventListener("push", (event) => {
         return;
       }
       if (data.type === "message") {
-      if (data.type === "message") {
         await badge(data.unread || 0);
         if (open) return;
         await self.registration.showNotification(data.title || "Lovora", {
