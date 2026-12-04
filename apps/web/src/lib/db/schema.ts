@@ -639,6 +639,7 @@ export const photos = pgTable(
     mime: text("mime").notNull(),
     bytes: text("bytes").notNull(), // base64: portable across PGlite and node-postgres
     path: text("path"), // object-storage path when the photo lives outside the DB
+    sizeBytes: integer("size_bytes"), // decoded byte size; null on legacy base64 rows
     width: integer("width"),
     height: integer("height"),
     caption: text("caption"),

@@ -152,8 +152,8 @@
     {
       "idx": 21,
       "version": "7",
-      "when": 1796360200000,
-      "tag": "0021_add_photos_path",
+      "when": 1796391310056,
+      "tag": "0021_add_photos_path_and_size",
       "breakpoints": true
     }
   ]

@@ -52,6 +52,7 @@ export async function POST(req: NextRequest) {
       uploadedBy: ctx.me.id,
       mime: file.type,
       bytes,
+      sizeBytes: buf.length,
       path: objectPath,
       width: num("width"),
       height: num("height"),

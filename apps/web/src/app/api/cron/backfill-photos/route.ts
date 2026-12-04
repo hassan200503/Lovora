@@ -46,11 +46,12 @@ async function handle(req: NextRequest) {
   for (const row of rows) {
     try {
       const path = newPath(row.coupleId, "photo", row.mime);
-      await putObject(path, Buffer.from(row.bytes, "base64"), row.mime);
+      const buf = Buffer.from(row.bytes, "base64");
+      await putObject(path, buf, row.mime);
       // A re-run racing this one may write a duplicate object at a different
       // path; the row points at whichever landed last and both hold identical
       // content, so nothing visible is ever wrong.
-      await db.update(photos).set({ path, bytes: "" }).where(eq(photos.id, row.id));
+      await db.update(photos).set({ path, bytes: "", sizeBytes: buf.length }).where(eq(photos.id, row.id));
       moved += 1;
     } catch {
       failed += 1; // leave the row for the next run
