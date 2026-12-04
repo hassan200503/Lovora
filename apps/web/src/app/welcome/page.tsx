@@ -68,7 +68,7 @@ export default async function WelcomePage() {
                 <AuthDivider label="or start with email" />
               </div>
             )}
-            <RecoveryForm action={startWorld} continueHref="/api/auth/continue" submit="Create our world" submitClass="btn-gold" className="space-y-7">
+            <RecoveryForm action={startWorld} continueHref="/api/auth/continue?next=%2Fwelcome%2Finvite" submit="Create our world" submitClass="btn-gold" className="space-y-7">
               <section className="space-y-4">
                 <p className="eyebrow-lux text-white/50">You</p>
                 <Field label="Your name" name="displayName">

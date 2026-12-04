@@ -5,6 +5,11 @@ import { createSession } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
+/** Only same-origin absolute paths; anything else falls back to home. */
+function safeNext(value: string | null): string {
+  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/";
+}
+
 /** Turns the post-signup ticket into a session once the recovery code is saved. */
 export async function GET(request: Request) {
   const jar = await cookies();
@@ -17,5 +22,6 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/login", request.url), { headers: { "cache-control": "no-store" } });
   }
   await createSession({ personId, slug, version });
-  return NextResponse.redirect(new URL("/", request.url), { headers: { "cache-control": "no-store" } });
+  const next = safeNext(new URL(request.url).searchParams.get("next"));
+  return NextResponse.redirect(new URL(next, request.url), { headers: { "cache-control": "no-store" } });
 }
