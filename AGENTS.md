@@ -47,7 +47,7 @@ A change is done only when typegen, typecheck, lint, test, build and the product
 - `packages/domain` — framework-free product/domain code shared by web and future mobile; currently the brand constants.
 - `packages/ui-tokens` — semantic colour, type, spacing, radius, elevation and motion tokens shared by web and future mobile; `tokens.css` is generated from `src/tokens.ts`.
 - `packages/config` — shared TypeScript base config.
-- `apps/web/src/lib/db/schema.ts` — all 38 tables and indexes; migrations in `apps/web/drizzle/`.
+- `apps/web/src/lib/db/schema.ts` — all 47 tables and indexes; migrations in `apps/web/drizzle/`.
 - `apps/web/public` — PWA manifest assets and the push service worker.
 - `docs/` — product/architecture/design/security/privacy/compliance/runbook/verification, ADRs.
 - `.loop/` — loop bookkeeping: `audit.md`, `prd.json`, `progress.md`, `HUMAN_TASKS.md`; `STATUS` and `logs/` are git-excluded.
@@ -72,7 +72,7 @@ A change is done only when typegen, typecheck, lint, test, build and the product
 - `vitest.config.mts` resolves the `@` alias from its own directory with `import.meta.dirname`.
 - Next 16.4.6 is patched for the critical advisories. `pnpm audit --prod` is clean; only two moderate dev-tool findings remain (esbuild via drizzle-kit, minimatch via ESLint).
 - Legacy `photos` stores base64 in Postgres; new media must use Storage. Legacy polling in chat/room/calls writes on each tick — do not copy that pattern.
-- Tests: `pnpm test` covers only brand, trends/visibility/clock/verses/push/research parsing today; add tests with every rewrite.
+- Tests: `pnpm test` runs the full vitest suite (unit and integration, including the migrated PGlite schema); keep it green and add tests with every rewrite.
 - `pnpm run setup` seeds fictional demo people (Alex and Sam). There is no personal seed data; never add real people or private details to it.
 
 ## Loop contract

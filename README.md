@@ -113,11 +113,13 @@ Copy the values you need from [`apps/web/.env.example`](apps/web/.env.example). 
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | Production | PostgreSQL connection string. Leave unset for local PGlite. |
-| `SESSION_SECRET` | Production if no `DATABASE_URL` | 32+ random characters used to sign sessions. |
+| `SESSION_SECRET` | Production | 32+ random characters used to sign sessions. Required in production even when `DATABASE_URL` is set. |
 | `CRON_SECRET` | Optional | Protects the HTTP trend-ingest trigger. |
 | `GEMINI_API_KEY` | Optional | Enables Gemini-assisted research. It can also be set in the app's AI Research settings. |
 | `GEMINI_MODELS` | Optional | Comma-separated model fallback order for research. |
 | `YOUTUBE_API_KEY` | Optional | Enables live YouTube discovery in the shared gallery. |
+| `BLOB_READ_WRITE_TOKEN` | Production for uploads | Enables couple-scoped object storage for photos and exports; uploads are disabled without it. Injected automatically by the Vercel Blob integration. |
+| `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` | Optional | Set both to the same value to enable server and browser error capture. See [DEPLOY.md](DEPLOY.md). |
 | `VAPID_SUBJECT` | Optional | Contact value for web-push VAPID and OpenAlex polite-pool requests. |
 | TURN variables | Optional | Configure Cloudflare, Metered, or a custom TURN relay for restrictive networks. |
 
@@ -151,9 +153,9 @@ The repository includes a no-card deployment path using:
 
 1. **Neon** for production PostgreSQL.
 2. **Vercel** for the Next.js application, with `apps/web` as the project root.
-3. **GitHub Actions** for scheduled discovery ingestion.
+3. **GitHub Actions** for scheduled jobs: discovery ingest, reminder nudges, retention purge, and legacy-photo backfill.
 
-Set `DATABASE_URL` in the host environment before the first production deployment. The `vercel-build` script applies migrations before building. For calls on restrictive mobile networks, configure a TURN relay. The complete provider setup, scheduled ingest, web-push behavior, and operational constraints are documented in [DEPLOY.md](DEPLOY.md).
+Set `DATABASE_URL` and `SESSION_SECRET` in the host environment before the first production deployment. The `vercel-build` script applies migrations before building. For calls on restrictive mobile networks, configure a TURN relay. The complete provider setup, scheduled ingest, web-push behavior, and operational constraints are documented in [DEPLOY.md](DEPLOY.md).
 
 ## Privacy and security
 
