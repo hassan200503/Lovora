@@ -10,6 +10,7 @@ import { RoomProvider } from "@/components/together/room-provider";
 import { ReachPrompt, ServiceWorker } from "@/components/push";
 import { getCtx } from "@/lib/context";
 import { BRAND } from "@lovora/domain";
+import { siteUrl } from "@/lib/site-url";
 import { baseDark, baseLight } from "@lovora/ui-tokens";
 import "./globals.css";
 
@@ -28,9 +29,18 @@ const cormorant = localFont({
 const jetbrains = localFont({ src: "../fonts/jetbrains-latin.woff2", variable: "--font-jetbrains", display: "swap", weight: "100 800" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: { default: BRAND.name, template: `%s · ${BRAND.name}` },
   description: BRAND.description,
   robots: { index: false, follow: false },
+  openGraph: {
+    type: "website",
+    siteName: BRAND.name,
+    title: BRAND.name,
+    description: BRAND.description,
+    images: [{ url: "/media/og-lovora.jpg", width: 1200, height: 630, alt: `${BRAND.name} — a private world for two` }],
+  },
+  twitter: { card: "summary_large_image", title: BRAND.name, description: BRAND.description, images: ["/media/og-lovora.jpg"] },
   appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: "black-translucent" },
   icons: { apple: "/apple-touch-icon.png" },
 };

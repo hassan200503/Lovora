@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { and, count, eq } from "drizzle-orm";
@@ -13,7 +14,20 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Starfield } from "@/components/home/sky";
 import { IconArrowRight, Monogram } from "@/components/icons";
 
-export const metadata = { title: "Join" };
+/**
+ * The invite link is the one URL a user pastes into a chat app, so its
+ * preview carries the invitation: who invited them and into what. Stays
+ * noindex (the layout default) — token URLs must never be indexed.
+ */
+export async function generateMetadata({ params }: PageProps<"/join/[token]">): Promise<Metadata> {
+  const { token } = await params;
+  const invite = await lookup(token).catch(() => null);
+  if (!invite) return { title: "Join" };
+  return {
+    title: `You're invited to ${invite.relationshipName}`,
+    description: `${invite.hostName} made you a one-time link into your shared world on ${BRAND.name}. It works once and expires in 7 days.`,
+  };
+}
 
 type Invite = {
   relationshipName: string;

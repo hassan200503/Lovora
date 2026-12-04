@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getCtx, type PublicPerson } from "@/lib/context";
 import { BRAND } from "@lovora/domain";
+import { siteUrl } from "@/lib/site-url";
 import { LandingPage } from "@/components/marketing/landing";
 import { TrackView } from "@/components/track-view";
 import { TrackCta } from "@/components/track-cta";
@@ -128,9 +129,6 @@ function SectionHead({ eyebrow, title, action }: { eyebrow: string; title: React
   );
 }
 
-const SITE_URL =
-  process.env.APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
-
 const LANDING_TITLE = "A private world for two";
 const LANDING_DESCRIPTION =
   "Messages, calls, synced film nights, a shared gallery, memories and daily rituals — in one private place built for exactly two people. No feed, no followers, no ads.";
@@ -139,7 +137,7 @@ export async function generateMetadata(): Promise<Metadata> {
   if (await getCtx()) return {};
 
   return {
-    metadataBase: new URL(SITE_URL),
+    metadataBase: new URL(siteUrl()),
     title: LANDING_TITLE,
     description: LANDING_DESCRIPTION,
     robots: { index: true, follow: true },

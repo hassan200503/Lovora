@@ -3,8 +3,9 @@ import Link from "next/link";
 import { BRAND } from "@lovora/domain";
 
 export const metadata: Metadata = {
-  title: `Privacy Policy · ${BRAND.name}`,
+  title: "Privacy Policy",
   description: `What ${BRAND.name} stores, why, and how to leave with your data.`,
+  robots: { index: true, follow: true },
 };
 
 const SECTIONS: { heading: string; body: string[] }[] = [
