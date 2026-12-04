@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import { securityHeaders } from "./src/lib/security/headers";
 
 const nextConfig: NextConfig = {
@@ -23,4 +24,19 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Source-map upload and release injection run only when CI/CD provides Sentry
+// project credentials; local and telemetry-free deploys keep the plain config.
+const sentryBuildOptions =
+  process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT
+    ? {
+        org: process.env.SENTRY_ORG,
+        project: process.env.SENTRY_PROJECT,
+        authToken: process.env.SENTRY_AUTH_TOKEN,
+        silent: true,
+        disableLogger: true,
+        widenClientFileUpload: true,
+        hideSourceMaps: true,
+      }
+    : null;
+
+export default sentryBuildOptions ? withSentryConfig(nextConfig, sentryBuildOptions) : nextConfig;

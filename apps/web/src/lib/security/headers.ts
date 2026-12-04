@@ -25,8 +25,26 @@ export function newNonce(): string {
   return btoa(String.fromCharCode(...bytes));
 }
 
+/**
+ * The ingest host of the configured Sentry DSN, or null when telemetry is
+ * disabled. Without this allowance the browser blocks every Sentry envelope
+ * under connect-src 'self', silently killing client error capture.
+ */
+function sentryIngestOrigin(): string | null {
+  const dsn = process.env.SENTRY_DSN;
+  if (!dsn) return null;
+  try {
+    const url = new URL(dsn);
+    if (url.protocol !== "https:" || !url.host || !url.username) return null;
+    return `https://${url.host}`;
+  } catch {
+    return null;
+  }
+}
+
 export function contentSecurityPolicy(nonce: string, options: { dev?: boolean } = {}): string {
   const dev = options.dev ?? process.env.NODE_ENV === "development";
+  const sentry = sentryIngestOrigin();
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://www.youtube.com${dev ? " 'unsafe-eval'" : ""}`,
@@ -34,7 +52,7 @@ export function contentSecurityPolicy(nonce: string, options: { dev?: boolean } 
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https:",
     "font-src 'self' data:",
-    "connect-src 'self' https://vercel.com https://blob.vercel-storage.com https://*.blob.vercel-storage.com https://www.youtube.com https://www.youtube-nocookie.com",
+    `connect-src 'self' https://vercel.com https://blob.vercel-storage.com https://*.blob.vercel-storage.com https://www.youtube.com https://www.youtube-nocookie.com${sentry ? ` ${sentry}` : ""}`,
     "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://www.tiktok.com",
     "worker-src 'self' blob:",
     "manifest-src 'self'",
