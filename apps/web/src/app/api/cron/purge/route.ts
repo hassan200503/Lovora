@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { and, eq, isNotNull, lt, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { auditLog, coupleMembers, couples, media, people } from "@/lib/db/schema";
+import { auditLog, coupleMembers, couples, events, media, people } from "@/lib/db/schema";
 import { remove } from "@/lib/media/storage";
 
 export const maxDuration = 60;
@@ -89,7 +89,21 @@ async function handle(req: NextRequest) {
     purgedCouples += 1;
   }
 
-  return NextResponse.json({ ranAt: new Date().toISOString(), due: due.length, purgedCouples, purgedPeople });
+  // Retention for the funnel events table: analytics logs, not user records.
+  // Ninety days answers any funnel question we ask; the table stays small.
+  // (room_events is user content and is never trimmed here.)
+  const oldEvents = await db
+    .delete(events)
+    .where(lt(events.createdAt, new Date(Date.now() - 90 * 24 * 60 * 60_000)))
+    .returning({ id: events.id });
+
+  return NextResponse.json({
+    ranAt: new Date().toISOString(),
+    due: due.length,
+    purgedCouples,
+    purgedPeople,
+    purgedEvents: oldEvents.length,
+  });
 }
 
 export const GET = handle;
