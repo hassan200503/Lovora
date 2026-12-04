@@ -84,6 +84,7 @@ export function RecoveryForm({
   submit = "Continue",
   submitClass = "btn",
   continueHref = "/",
+  continueLabel = "I saved it — continue",
   title = "Save your recovery code",
 }: {
   action: (s: ActionState, fd: FormData) => Promise<ActionState>;
@@ -92,6 +93,7 @@ export function RecoveryForm({
   submit?: string;
   submitClass?: string;
   continueHref?: string;
+  continueLabel?: string;
   title?: string;
 }) {
   const [state, run, pending] = useActionState(action, null);
@@ -123,7 +125,7 @@ export function RecoveryForm({
             {copied ? "Copied" : "Copy code"}
           </button>
           <a href={continueHref} className="btn-gold">
-            I saved it — continue
+            {continueLabel}
           </a>
         </div>
       </div>
