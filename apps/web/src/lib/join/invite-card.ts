@@ -12,6 +12,7 @@ export type InviteCard = {
   hostName: string;
   hostTheme: string;
   full: boolean;
+  expiresAt: Date;
 };
 
 /**
@@ -33,5 +34,5 @@ export async function lookupInviteCard(db: Db, token: string): Promise<InviteCar
     .where(active)
     .limit(1);
   if (!host) return null;
-  return { relationshipName: couple.name, hostName: host.displayName, hostTheme: coerceTheme(host.theme), full: Number(n) >= 2 };
+  return { relationshipName: couple.name, hostName: host.displayName, hostTheme: coerceTheme(host.theme), full: Number(n) >= 2, expiresAt: invite.expiresAt };
 }

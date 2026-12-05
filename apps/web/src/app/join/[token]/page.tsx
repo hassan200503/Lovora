@@ -22,9 +22,10 @@ export async function generateMetadata({ params }: PageProps<"/join/[token]">): 
   const db = await getDb();
   const invite = await lookupInviteCard(db, token).catch(() => null);
   if (!invite) return { title: "Join" };
+  const daysLeft = Math.max(1, Math.ceil((invite.expiresAt.getTime() - Date.now()) / 86_400_000));
   return {
     title: `You're invited to ${invite.relationshipName}`,
-    description: `${invite.hostName} made you a one-time link into your shared world on ${BRAND.name}. It works once and expires in 7 days.`,
+    description: `${invite.hostName} made you a one-time link into your shared world on ${BRAND.name}. It works once and expires in ${daysLeft} day${daysLeft === 1 ? "" : "s"}.`,
   };
 }
 

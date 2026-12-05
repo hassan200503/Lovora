@@ -1,11 +1,14 @@
 import { ImageResponse } from "next/og";
 import { BRAND } from "@lovora/domain";
 import { getDb } from "@/lib/db/client";
-import { lookupInviteCard } from "@/lib/join/invite-card";
+import { lookupInviteCard, type InviteCard } from "@/lib/join/invite-card";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt = `${BRAND.name} \u2014 a private world for two`;
+
+/** Per-token ISR: a card is immutable for the token's life, so a crawler stampede pays the DB once an hour. */
+export const revalidate = 3600;
 
 /**
  * The card a chat app renders when an invite link is shared — the invite
@@ -17,11 +20,16 @@ export const alt = `${BRAND.name} \u2014 a private world for two`;
  */
 export default async function Image({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const db = await getDb();
-  const invite = await lookupInviteCard(db, token).catch(() => null);
+  let invite: InviteCard | null = null;
+  try {
+    invite = await lookupInviteCard(await getDb(), token);
+  } catch {
+    // A DB hiccup degrades to the brand card — a share preview must never 500.
+  }
   const hostFirst = invite ? invite.hostName.split(" ")[0] : null;
   const title = invite ? invite.relationshipName : BRAND.tagline;
   const titleSize = title.length > 24 ? 68 : 88;
+  const daysLeft = invite ? Math.max(1, Math.ceil((invite.expiresAt.getTime() - Date.now()) / 86_400_000)) : 0;
 
   return new ImageResponse(
     (
@@ -63,7 +71,7 @@ export default async function Image({ params }: { params: Promise<{ token: strin
             <div style={{ fontSize: 26, fontWeight: 700, color: "#07060a", backgroundColor: "#e2c794", padding: "12px 28px", borderRadius: 999 }}>
               Works once
             </div>
-            <div style={{ fontSize: 26, color: "rgba(255,255,255,0.55)" }}>Expires in 7 days</div>
+            <div style={{ fontSize: 26, color: "rgba(255,255,255,0.55)" }}>{`Expires in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`}</div>
           </div>
         )}
       </div>

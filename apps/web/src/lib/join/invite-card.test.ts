@@ -54,11 +54,13 @@ describe("lookupInviteCard", () => {
     const host = await person("Jesse Rivers");
     await member(c.id, host.id, "jesse", 1);
     const token = await createInvitation(db, c.id, host.id);
+    const [row] = await db.select().from(schema.invitations).limit(1);
     expect(await lookupInviteCard(db, token)).toEqual({
       relationshipName: "Amber & Jesse",
       hostName: "Jesse Rivers",
       hostTheme: "us",
       full: false,
+      expiresAt: row.expiresAt,
     });
   });
 
