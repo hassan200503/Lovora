@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { requireCtx } from "@/lib/context";
 import { getDb } from "@/lib/db/client";
 import { pendingInvitation } from "@/lib/auth/invite";
+import { joinerFirstSteps } from "@/lib/together/first-steps";
 import { preferences } from "@/lib/db/schema";
 import { personTopics } from "@/lib/trends/query";
 import { SOURCES } from "@/lib/trends/sources";
@@ -59,11 +60,17 @@ export default async function SettingsPage() {
   const ctx = await requireCtx();
   const me = ctx.me;
   const db = await getDb();
-  const [[pref], pending] = await Promise.all([
+  const [[pref], pending, steps] = await Promise.all([
     db.select().from(preferences).where(eq(preferences.personId, me.id)),
     pendingInvitation(db, ctx.relationship.id),
+    joinerFirstSteps(db, ctx.relationship.id, me.id),
   ]);
   const pendingExpiresAt = pending?.expiresAt.toISOString() ?? null;
+  const openSteps = [
+    !steps.hello && "say hello",
+    !steps.question && "answer today's question",
+    !steps.reminders && "turn on reminders",
+  ].filter((s): s is string => Boolean(s));
   const topics = await personTopics(me.id);
   const followed = SOURCES.filter((s) => topics.includes(s.topic));
   const categories = topics.flatMap((t) => [...TOPICS[t].categories.map((c) => c.name), TOPICS[t].fallbackCategory]);
@@ -107,6 +114,17 @@ export default async function SettingsPage() {
             ))}
           </nav>
           <div className="min-w-0">
+            {ctx.partner && openSteps.length > 0 && (
+              <section className="card mb-6 p-5 sm:p-6" aria-labelledby="first-steps-title">
+                <h2 id="first-steps-title" className="type-section-title">Your first steps</h2>
+                <p className="mt-2 max-w-xl text-sm text-muted">
+                  {openSteps.join(" · ")} — each one counts only when you do it yourself.
+                </p>
+                <Link href="/welcome/joined" className="btn mt-4">
+                  Open your checklist
+                </Link>
+              </section>
+            )}
             {ctx.partners.length === 0 && (
               <section id="invite" className="card card-glow mb-6 scroll-mt-24 p-5 sm:p-6">
                 <p className="eyebrow">One more step</p>
