@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { and, count, eq } from "drizzle-orm";
-import { BRAND, THEME_OPTIONS, coerceTheme } from "@lovora/domain";
+import { BRAND, THEME_OPTIONS } from "@lovora/domain";
 import { getCtx } from "@/lib/context";
 import { getDb } from "@/lib/db/client";
-import { coupleMembers, couples, people } from "@/lib/db/schema";
-import { findInvitation } from "@/lib/auth/invite";
 import { joinWorld } from "@/lib/actions/onboarding";
+import { lookupInviteCard } from "@/lib/join/invite-card";
 import { TOPICS, TOPIC_KEYS } from "@/lib/trends/topics";
 import { Field, RecoveryForm } from "@/components/ui/forms";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -21,7 +19,8 @@ import { IconArrowRight, Monogram } from "@/components/icons";
  */
 export async function generateMetadata({ params }: PageProps<"/join/[token]">): Promise<Metadata> {
   const { token } = await params;
-  const invite = await lookup(token).catch(() => null);
+  const db = await getDb();
+  const invite = await lookupInviteCard(db, token).catch(() => null);
   if (!invite) return { title: "Join" };
   return {
     title: `You're invited to ${invite.relationshipName}`,
@@ -29,35 +28,11 @@ export async function generateMetadata({ params }: PageProps<"/join/[token]">): 
   };
 }
 
-type Invite = {
-  relationshipName: string;
-  hostName: string;
-  hostTheme: string;
-  full: boolean;
-};
-
-async function lookup(token: string): Promise<Invite | null> {
-  const db = await getDb();
-  const invite = await findInvitation(db, token);
-  if (!invite) return null;
-  const [couple] = await db.select().from(couples).where(eq(couples.id, invite.coupleId)).limit(1);
-  if (!couple) return null;
-  const active = and(eq(coupleMembers.coupleId, couple.id), eq(coupleMembers.status, "active"));
-  const [{ n }] = await db.select({ n: count() }).from(coupleMembers).where(active);
-  const [host] = await db
-    .select({ displayName: people.displayName, theme: people.theme })
-    .from(coupleMembers)
-    .innerJoin(people, eq(people.id, coupleMembers.personId))
-    .where(active)
-    .limit(1);
-  if (!host) return null;
-  return { relationshipName: couple.name, hostName: host.displayName, hostTheme: coerceTheme(host.theme), full: Number(n) >= 2 };
-}
-
 export default async function JoinPage({ params }: PageProps<"/join/[token]">) {
   if (await getCtx()) redirect("/");
   const { token } = await params;
-  const invite = await lookup(token);
+  const db = await getDb();
+  const invite = await lookupInviteCard(db, token);
   const suggested = THEME_OPTIONS.find((t) => t.value !== invite?.hostTheme)?.value ?? "us";
 
   return (
