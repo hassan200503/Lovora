@@ -6,6 +6,7 @@ import { coupleMembers, dailyAnswers, people, profiles, pushSubscriptions, ritua
 import { nairobiDay } from "@/lib/together/questions";
 import { weekStart } from "@/lib/rituals/queries";
 import { pushTo } from "@/lib/push/server";
+import { expiringInvitations, expiryNoticePayload } from "@/lib/invites/notice";
 
 export const maxDuration = 60;
 
@@ -44,7 +45,9 @@ function localWeekday(timezone: string | null, now: Date): number {
  *  20:00 — tonight's daily question, if this person hasn't answered yet;
  *  12:00 — a nudge when the couple has a daily ritual nobody has checked off;
  *  12:00 on Thursdays — a weekly ritual still unkept this week ("half the
- *  week left"), once per couple per week.
+ *  week left"), once per couple per week;
+ *  any hour — a day-6 notice for a live invitation in its final 24 hours,
+ *  once per invitation (the stable tag re-alerts nobody).
  * The canonical day is `nairobiDay` (the app's own day boundary), and the
  * notification tag pins one notification per couple per day, so re-runs
  * deduplicate instead of nagging.
@@ -164,7 +167,17 @@ async function handle(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ ranAt: now.toISOString(), day, week, questions, ritualNudges, weeklyNudges });
+  // Day-6 expiry notice: a live link in its final day should not die quietly.
+  const expiring = await expiringInvitations(db, now);
+  let inviteNotices = 0;
+  for (const invitation of expiring) {
+    inviteNotices += await pushTo([invitation.createdBy], expiryNoticePayload(invitation), {
+      ttl: 24 * 3600,
+      urgency: "normal",
+    });
+  }
+
+  return NextResponse.json({ ranAt: now.toISOString(), day, week, questions, ritualNudges, weeklyNudges, inviteNotices });
 }
 
 export const GET = handle;
