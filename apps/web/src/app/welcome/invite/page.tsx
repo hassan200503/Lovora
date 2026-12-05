@@ -60,7 +60,7 @@ export default async function WelcomeInvitePage() {
 
           <div className="mt-6 rounded-[28px] border border-white/10 bg-white/[0.03] p-5 sm:p-6">
             <h2 className="type-section-title">First things worth doing</h2>
-            <WelcomeChecklist helloDone={done.hello} questionDone={done.question} />
+            <WelcomeChecklist helloDone={done.hello} questionDone={done.question} invitedInitially={pending !== null} />
           </div>
 
           <div className="mt-8 flex justify-center">

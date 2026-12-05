@@ -28,10 +28,6 @@ export function InvitePartner({ worldName, pendingExpiresAt }: { worldName?: str
   // A token is unique, so a later create wins over an earlier revoke without
   // needing to reset state from an effect.
   const path = state?.invitePath && state.invitePath !== revokedPath ? state.invitePath : null;
-  // Reaching here means a client render after the create action: SSR never
-  // sees a path (state starts null), so window access is safe.
-  const url = path ? new URL(path, window.location.origin).toString() : null;
-  const message = url ? inviteMessage(worldName, url) : null;
 
   useEffect(() => {
     if (path && announced.current !== path) {
@@ -40,8 +36,18 @@ export function InvitePartner({ worldName, pendingExpiresAt }: { worldName?: str
     }
   }, [path]);
 
+  // The absolute URL is built at interaction time — browser-only, never
+  // during render — so SSR and hydration never touch window, and a share
+  // sheet that awaits still works because the URL is recomputed per event.
+  function absoluteUrl(): string | null {
+    if (!path || typeof window === "undefined") return null;
+    return new URL(path, window.location.origin).toString();
+  }
+
   async function share() {
-    if (!url || !message) return;
+    const url = absoluteUrl();
+    if (!url) return;
+    const message = inviteMessage(worldName, url);
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({ title: BRAND.name, text: message, url });
@@ -49,12 +55,23 @@ export function InvitePartner({ worldName, pendingExpiresAt }: { worldName?: str
       } catch (error) {
         // Closing the sheet is not a failure to share.
         if (error instanceof DOMException && error.name === "AbortError") return;
+        // A rejected sheet has burned the user activation, so window.open would
+        // be popup-blocked; navigate instead — wa.me opens its composer.
+        window.location.assign(whatsappShareUrl(message));
+        return;
       }
     }
     window.open(whatsappShareUrl(message), "_blank", "noopener,noreferrer");
   }
 
+  function whatsapp() {
+    const url = absoluteUrl();
+    if (!url) return;
+    window.open(whatsappShareUrl(inviteMessage(worldName, url)), "_blank", "noopener,noreferrer");
+  }
+
   function copy() {
+    const url = absoluteUrl();
     if (!url) return;
     startCopy(async () => {
       try {
@@ -67,7 +84,7 @@ export function InvitePartner({ worldName, pendingExpiresAt }: { worldName?: str
 
   return (
     <div className="mt-4 space-y-3">
-      {path && url && message ? (
+      {path ? (
         <>
           <div className="flex flex-col gap-2 sm:flex-row">
             <input readOnly value={path} aria-label="Invitation link" className="field flex-1 font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
@@ -76,9 +93,9 @@ export function InvitePartner({ worldName, pendingExpiresAt }: { worldName?: str
             </button>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <a href={whatsappShareUrl(message)} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+            <button type="button" onClick={whatsapp} className="btn btn-ghost">
               WhatsApp
-            </a>
+            </button>
             <button type="button" onClick={copy} disabled={copying} className="btn btn-ghost">
               {copying ? "Copying…" : "Copy invite link"}
             </button>
