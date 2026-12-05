@@ -171,10 +171,14 @@ async function handle(req: NextRequest) {
   const expiring = await expiringInvitations(db, now);
   let inviteNotices = 0;
   for (const invitation of expiring) {
-    inviteNotices += await pushTo([invitation.createdBy], expiryNoticePayload(invitation), {
-      ttl: 24 * 3600,
-      urgency: "normal",
-    });
+    try {
+      inviteNotices += await pushTo([invitation.createdBy], expiryNoticePayload(invitation), {
+        ttl: 24 * 3600,
+        urgency: "normal",
+      });
+    } catch {
+      // One failed notice must not eat the rest; the next hourly run self-heals via the stable tag.
+    }
   }
 
   return NextResponse.json({ ranAt: now.toISOString(), day, week, questions, ritualNudges, weeklyNudges, inviteNotices });

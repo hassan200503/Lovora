@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, gt, isNull, lte } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { invitations, people } from "@/lib/db/schema";
+import type { PushPayload } from "@/lib/push/server";
 
 type Db = Awaited<ReturnType<typeof getDb>>;
 
@@ -35,7 +36,7 @@ export async function expiringInvitations(db: Db, now: Date): Promise<ExpiringIn
 }
 
 /** One alert per link for its whole life: the tag is pinned to the invitation. */
-export function expiryNoticePayload(invitation: ExpiringInvitation) {
+export function expiryNoticePayload(invitation: ExpiringInvitation): PushPayload {
   return {
     type: "reminder",
     title: "Your invitation expires tomorrow",
