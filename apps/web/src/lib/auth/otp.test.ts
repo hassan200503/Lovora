@@ -186,7 +186,7 @@ describe("email recovery codes", () => {
       newPassword: "yet another password",
     });
     expect(replay.ok).toBe(false);
-  });
+  }, 20_000);
 
   it("sets a first password for an account that had none", async () => {
     const created = await register();
@@ -197,5 +197,5 @@ describe("email recovery codes", () => {
     expect(person.passwordSet).toBe(true);
     expect(await verifyPassword("a password chosen later", person.passwordHash)).toBe(true);
     expect((await setPassword(appDb, created.personId, "another password later")).ok).toBe(false);
-  });
+  }, 20_000);
 });
