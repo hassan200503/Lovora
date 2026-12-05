@@ -6,7 +6,7 @@ import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "@/lib/db/schema";
 import type { getDb } from "@/lib/db/client";
-import { createInvitation, INVITE_TTL_MS, pendingInvitation, revokeInvitations } from "./invite";
+import { createInvitation, findInvitation, INVITE_TTL_MS, pendingInvitation, revokeInvitations } from "./invite";
 
 vi.mock("server-only", () => ({}));
 
@@ -45,13 +45,14 @@ afterAll(async () => {
 });
 
 describe("pendingInvitation", () => {
-  it("returns the live invitation with its expiry", async () => {
+  it("returns the live invitation with its expiry and its host", async () => {
     const c = await couple("Us");
     const a = await person("host");
-    await createInvitation(db, c.id, a.id);
+    const token = await createInvitation(db, c.id, a.id);
     const pending = await pendingInvitation(db, c.id);
     expect(pending).not.toBeNull();
     expect(pending!.expiresAt.getTime()).toBeGreaterThan(Date.now() + INVITE_TTL_MS - 60_000);
+    expect((await findInvitation(db, token))?.createdBy).toBe(a.id);
   });
 
   it("sees nothing once the link is revoked", async () => {

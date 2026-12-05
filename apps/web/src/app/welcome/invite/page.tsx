@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: "Invite your person" };
 export default async function WelcomeInvitePage() {
   const ctx = await getCtx();
   if (!ctx) redirect("/login");
-  if (ctx.members.length >= 2) redirect("/");
+  if (ctx.members.length >= 2) redirect("/welcome/joined");
 
   const db = await getDb();
   const coupleId = ctx.relationship.id;

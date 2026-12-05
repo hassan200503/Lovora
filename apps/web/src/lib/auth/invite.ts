@@ -13,7 +13,7 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-export type Invitation = { id: string; coupleId: string; expiresAt: Date };
+export type Invitation = { id: string; coupleId: string; createdBy: string; expiresAt: Date };
 
 /**
  * Issues a single-use invitation link. Only the hash is stored, so a database
@@ -41,7 +41,7 @@ export async function createInvitation(db: Db, coupleId: string, createdBy: stri
 export async function findInvitation(db: Db, token: string): Promise<Invitation | null> {
   if (!token || token.length > 200) return null;
   const [row] = await db
-    .select({ id: invitations.id, coupleId: invitations.coupleId, expiresAt: invitations.expiresAt })
+    .select({ id: invitations.id, coupleId: invitations.coupleId, createdBy: invitations.createdBy, expiresAt: invitations.expiresAt })
     .from(invitations)
     .where(
       and(

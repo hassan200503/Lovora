@@ -2,11 +2,13 @@
 
 import { and, eq } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { THEME_KEYS } from "@lovora/domain";
 import { createSession } from "@/lib/auth/session";
 import { consumeInvitation, findInvitation } from "@/lib/auth/invite";
+import { pushTo } from "@/lib/push/server";
 import {
   consumeAttempt,
   createGoogleAccount,
@@ -213,6 +215,21 @@ export async function joinWorld(_: ActionState, fd: FormData): Promise<ActionSta
 
   await recordSignupConsents(db, joined.id);
   await track("signup_started", joined.id);
+
+  // The host is somewhere else right now, and this is the moment they would
+  // want to know about. Sent after the response via after(), so it can never
+  // delay the recovery code the joiner is waiting for.
+  const joinerFirst = parsedPerson.data.displayName.trim().split(" ")[0];
+  after(() =>
+    pushTo([invite.createdBy], {
+      type: "joined",
+      title: `${joinerFirst} joined your world`,
+      body: "Say hello before the day gets away.",
+      url: "/welcome/joined",
+      tag: `joined:${invite.coupleId}`,
+    }).catch(() => {}),
+  );
+
   await holdSession(joined.id, joined.slug, joined.sessionVersion);
   return { ok: true, recoveryCode };
 }
