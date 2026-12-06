@@ -3,6 +3,9 @@ import { CSP_REPORT_PATH, contentSecurityPolicy, newNonce } from "@/lib/security
 
 export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  // Public surfaces are everything a signed-out visitor or a crawler may see.
+  // /couples and /sitemap.xml must stay here: both are indexable by design,
+  // and a login redirect here is unreadable to a search engine.
   const publicPath =
     path === "/" ||
     path === "/login" ||
@@ -10,6 +13,8 @@ export function proxy(request: NextRequest) {
     path === "/terms" ||
     path === "/privacy" ||
     path === "/recover" ||
+    path === "/couples" ||
+    path === "/sitemap.xml" ||
     path.startsWith("/join/") ||
     path.startsWith("/p/") ||
     path.startsWith("/media/");
