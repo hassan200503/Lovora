@@ -6,7 +6,7 @@ import { coupleMembers, dailyAnswers, people, profiles, pushSubscriptions, ritua
 import { nairobiDay } from "@/lib/together/questions";
 import { weekStart } from "@/lib/rituals/queries";
 import { pushTo } from "@/lib/push/server";
-import { expiringInvitations, expiryNoticePayload } from "@/lib/invites/notice";
+import { expiringInvitations, expiryNoticePayload, markNoticeDelivered } from "@/lib/invites/notice";
 
 export const maxDuration = 60;
 
@@ -172,12 +172,16 @@ async function handle(req: NextRequest) {
   let inviteNotices = 0;
   for (const invitation of expiring) {
     try {
-      inviteNotices += await pushTo([invitation.createdBy], expiryNoticePayload(invitation), {
+      const sent = await pushTo([invitation.createdBy], expiryNoticePayload(invitation, now), {
         ttl: 24 * 3600,
         urgency: "normal",
       });
+      // Delivered means recorded: the notice never repeats, and an unsent one
+      // stays queued for the next hourly run until the link expires.
+      if (sent > 0) await markNoticeDelivered(db, invitation.id, now);
+      inviteNotices += sent;
     } catch {
-      // One failed notice must not eat the rest; the next hourly run self-heals via the stable tag.
+      // One failed notice must not eat the rest; the next hourly run retries it.
     }
   }
 

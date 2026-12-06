@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import * as schema from "@/lib/db/schema";
 import type { getDb } from "@/lib/db/client";
 import { consumeInvitation, createInvitation, revokeInvitations } from "@/lib/auth/invite";
-import { expiringInvitations, expiryNoticePayload } from "./notice";
+import { expiringInvitations, expiryNoticePayload, markNoticeDelivered } from "./notice";
 
 vi.mock("server-only", () => ({}));
 
@@ -62,10 +62,25 @@ describe("expiringInvitations", () => {
     expect(await expiringInvitations(db, new Date())).toEqual([]);
   });
 
-  it("skips ones already inside the last two hours", async () => {
+  it("keeps watching until the link is truly expired", async () => {
     const c = await couple("Us");
     const a = await person("host");
     await createInvitation(db, c.id, a.id, 1 * HOUR);
+    expect((await expiringInvitations(db, new Date())).map((r) => r.createdBy)).toEqual([a.id]);
+    await db
+      .update(schema.invitations)
+      // The table forbids expires_at <= created_at, so backdate both.
+      .set({ createdAt: new Date(Date.now() - 8 * 24 * HOUR), expiresAt: new Date(Date.now() - HOUR) })
+      .where(eq(schema.invitations.coupleId, c.id));
+    expect(await expiringInvitations(db, new Date())).toEqual([]);
+  });
+
+  it("delivers exactly once, even when a cron run was missed", async () => {
+    const c = await couple("Us");
+    const a = await person("host");
+    await createInvitation(db, c.id, a.id, 23 * HOUR);
+    const [row] = await expiringInvitations(db, new Date());
+    await markNoticeDelivered(db, row.id, new Date());
     expect(await expiringInvitations(db, new Date())).toEqual([]);
   });
 
@@ -100,13 +115,19 @@ describe("expiringInvitations", () => {
 });
 
 describe("expiryNoticePayload", () => {
-  it("is one tappable alert per link, pinned to the invitation", () => {
-    const payload = expiryNoticePayload({ id: "inv-1", coupleId: "c-1", createdBy: "p-1" });
-    expect(payload).toMatchObject({
-      type: "reminder",
-      url: "/welcome/invite",
-      tag: "invite-inv-1",
-    });
-    expect(payload.title).toContain("expires tomorrow");
+  it("speaks in real time left, pinned to the invitation", () => {
+    const now = new Date("2026-12-06T12:00:00Z");
+    const early = expiryNoticePayload(
+      { id: "inv-1", coupleId: "c-1", createdBy: "p-1", expiresAt: new Date(now.getTime() + 23 * HOUR) },
+      now,
+    );
+    expect(early).toMatchObject({ type: "reminder", url: "/welcome/invite", tag: "invite-inv-1" });
+    expect(early.title).toContain("expires tomorrow");
+
+    const late = expiryNoticePayload(
+      { id: "inv-2", coupleId: "c-1", createdBy: "p-1", expiresAt: new Date(now.getTime() + 3 * HOUR) },
+      now,
+    );
+    expect(late.title).toContain("in about 3 hours");
   });
 });

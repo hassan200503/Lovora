@@ -238,6 +238,9 @@ export const invitations = pgTable(
     acceptedBy: uuid("accepted_by").references(() => people.id, { onDelete: "set null" }),
     acceptedAt: timestamp("accepted_at", { withTimezone: true }),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    /** Set once the day-6 expiry notice has actually been delivered — the
+     *  notice is level-triggered, so this makes "once per link" structural. */
+    notifiedAt: timestamp("notified_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [
