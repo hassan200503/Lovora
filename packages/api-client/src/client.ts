@@ -31,6 +31,8 @@ import {
   type NativeAuthResult,
   type PulseBeat,
   type PulseResponse,
+  type RoomAction,
+  type RoomPayload,
 } from "./wire";
 
 export type { TransportOptions };
@@ -127,6 +129,26 @@ export class LovoraClient {
     /** Short-lived ICE servers (STUN/TURN) for a new call. */
     ice: (): Promise<{ iceServers: unknown[] }> =>
       this.transport.request("/api/call/ice", { idempotent: true }),
+  };
+
+  // ─── Together room ────────────────────────────────────────────────────────
+
+  readonly room = {
+    /**
+     * One room read. `v` is the version already held (the reply's `state` is
+     * omitted when unchanged); `after` the last event id seen. The reply
+     * stamps `serverNow` as it leaves, so the caller can estimate the
+     * server's clock from the round trip.
+     */
+    sync: (input: { v?: number; after?: number; signal?: AbortSignal }): Promise<RoomPayload> => {
+      const params = new URLSearchParams({ v: String(input.v ?? -1), after: String(input.after ?? 0) });
+      return this.transport.request<RoomPayload>(`/api/room?${params}`, { signal: input.signal });
+    },
+    /** One room action; the reply is a full read. Side-effecting: never retried by the transport. */
+    apply: (action: RoomAction, input?: { after?: number }): Promise<RoomPayload> => {
+      const params = new URLSearchParams({ after: String(input?.after ?? 0) });
+      return this.transport.request(`/api/room?${params}`, { method: "POST", body: action, idempotent: false });
+    },
   };
 
   // ─── Presence ─────────────────────────────────────────────────────────────

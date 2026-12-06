@@ -109,12 +109,29 @@ App (Expo, phase 0 scope):
 
 - Badges, notification categories, reply-from-notification.
 
-## Phase 2 — calls and the room
+## Phase 2 — the room (shipped) and calls (next)
 
-- CallKit / ConnectionService ringing over the existing call sync/apply/ice
-  methods; TURN for relayed paths (E4-002/E4-003).
-- Together room on native: stage + chat dock (the sync protocol is shared
-  and measured); YouTube via the official player only.
+- Together room on native: the shared playback state machine (`src/features/room/model.ts`)
+  folds `/api/room` payloads with out-of-order protection (version monotonicity),
+  event dedupe by id, and the shared clock from `@lovora/sync-protocol` — the
+  same math the web runs (fastest-round-trip offset, nudge-then-seek
+  corrections, ended-idempotency per key). The stage is the official YouTube
+  embed (`react-native-youtube-iframe` over the bundled WebView); play/pause
+  and rate flow through props, and autoplay refusal becomes the "Tap to join"
+  veil. Queue (YouTube items tappable; gallery uploads say "on the web"),
+  room chat dock and the eight floating reactions ship.
+- `client.room.sync/apply` + wire types (`packages/api-client/src/wire/room.ts`)
+  mirror the route's zod contract exactly.
+- Presence: entering the room beats `place: "room"` (the 12-second "here now"
+  window the partner's header and the room pill read).
+- Room tests: 9 (fold monotonicity, cursor dedupe, history bound, clock
+  estimate, playhead advance/hold, correction plan, stage selection,
+  optimistic stamping).
+- Calls (next): `client.calls.sync/apply/ice` exist and are typed, but real
+  ringing needs `react-native-webrtc` plus CallKit/ConnectionService — native
+  modules that require an EAS dev-client build and cannot be exercised from
+  Expo Go. The engine + call screen land with that build (phase 2 continues);
+  the protocol surface is already shared and ready for it.
 
 ## Deployment inputs
 

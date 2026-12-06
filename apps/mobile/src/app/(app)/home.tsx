@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LovoraApiError, LovoraNetworkError, LovoraUnauthorizedError, type HomeView } from "@lovora/api-client";
 import { client } from "../../core/client";
@@ -122,6 +123,23 @@ export default function Home() {
         <Header view={view} partnerName={partnerName} online={partnerPresence?.online ?? false} lastSeen={partnerPresence?.lastSeenAt ?? null} />
 
         <JourneyCard view={view} />
+
+        <Pressable onPress={() => router.push("/(app)/room")} accessibilityRole="button" accessibilityLabel="Open the room">
+          <View style={[styles.roomRow, { borderColor: palette.line }]}>
+            <View style={[styles.roomIcon, { backgroundColor: palette.accentSoft }]}>
+              <Ionicons name="film-outline" size={20} color={palette.accent} />
+            </View>
+            <View style={styles.roomCopy}>
+              <Text variant="cardTitle" color="ink">
+                Watch together
+              </Text>
+              <Text variant="small" color="muted">
+                A stage for two — in step, on one clock.
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={palette.muted} />
+          </View>
+        </Pressable>
 
         <QuestionCard view={view} mySlug={me?.slug ?? ""} partnerName={partnerName} />
 
@@ -367,5 +385,15 @@ const styles = StyleSheet.create({
   },
   composerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space[3] },
   unreadRow: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.control, paddingVertical: space[3], alignItems: "center" },
+  roomRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[3],
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radii.card,
+    padding: space[4],
+  },
+  roomIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  roomCopy: { flex: 1, gap: 1 },
   footer: { marginTop: space[4] },
 });

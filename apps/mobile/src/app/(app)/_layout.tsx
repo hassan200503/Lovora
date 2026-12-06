@@ -56,6 +56,8 @@ export default function AppLayout() {
           tabBarIcon: ({ color, size }) => <Ionicons name="settings-outline" color={tint(color)} size={size} />,
         }}
       />
+      {/* The room is a place you enter from Together, not a destination. */}
+      <Tabs.Screen name="room" options={{ href: null }} />
     </Tabs>
   );
 }

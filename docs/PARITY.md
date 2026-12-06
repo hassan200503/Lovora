@@ -10,7 +10,8 @@ The Expo app (`apps/mobile`) is now a first-class client of the existing backend
 - Rows 4, 5: Together home (`GET/POST /api/home`) ships the journey clock, the daily question with the both-answered reveal and the deterministic verse.
 - Rows 6, 8: chat ships the web protocol end to end — `clientId` idempotent sends with tap-to-retry, delta sync, quotes, reactions, deleted states, read/delivered ticks, typing; media producers are native now (photo picker + voice notes upload through `POST /api/media/attachment`, the web's own prepare/save pipeline and quota), with a durable SQLite outbox for sends the network refused.
 - Row 11: presence via a 45s foreground pulse; no background writes.
-- Row 9: the client methods (`calls.sync/apply/ice`) exist; ringing UI waits on CallKit/ConnectionService (phase 2).
+- Row 9: the client methods (`calls.sync/apply/ice`) exist; ringing UI waits on CallKit/ConnectionService, which needs an EAS dev-client build (`react-native-webrtc` + native modules) — the protocol surface is shared and ready.
+- Row 12 (partial): the Together room is native now — shared-clock YouTube stage (official embed), queue (YouTube items), room chat dock, floating reactions, `place: "room"` presence; gallery-file playback and YouTube discovery arrive with the native gallery.
 
 | # | Feature | Target module | Web today | Web v1 target | iOS/Android v1 | Stories | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
