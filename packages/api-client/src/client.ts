@@ -16,7 +16,9 @@ import {
   homeViewSchema,
   nativeAuthBodySchema,
   nativeAuthResultSchema,
+  attachmentResultSchema,
   type AnswerBody,
+  type AttachmentResult,
   type CallAction,
   type CallSync,
   type ChatAction,
@@ -155,6 +157,25 @@ export class LovoraClient {
     removeDevice: async (removal: DeviceRemoval): Promise<{ ok: true }> => {
       const parsed = deviceRemovalSchema.parse(removal);
       return this.transport.request("/api/push/device", { method: "POST", body: { ...parsed, remove: true }, idempotent: true });
+    },
+  };
+
+  // ─── Media ────────────────────────────────────────────────────────────────
+
+  readonly media = {
+    /**
+     * One multipart upload of a chat attachment. Never retried by the
+     * transport; a lost response leaves a stored-but-unsent attachment, which
+     * the caller treats as a failed send (the row is cleaned up with the
+     * chat's orphan sweep).
+     */
+    uploadAttachment: async (form: FormData): Promise<AttachmentResult> => {
+      const raw = await this.transport.request<unknown>("/api/media/attachment", { method: "POST", form, idempotent: false });
+      const result = attachmentResultSchema.safeParse(raw);
+      if (!result.success) {
+        throw new LovoraContractError("The upload response didn't match the contract", { cause: result.error });
+      }
+      return result.data;
     },
   };
 

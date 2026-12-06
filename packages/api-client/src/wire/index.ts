@@ -12,3 +12,4 @@ export * from "./pulse";
 export * from "./home";
 export * from "./auth";
 export * from "./devices";
+export * from "./media";

@@ -14,6 +14,20 @@ import type { ChatMessage, ChatPartner, ChatSync } from "@lovora/api-client";
 
 export type PendingStatus = "sending" | "failed";
 
+/** A media send staged from a local file before (and after) its upload. */
+export type PendingAttachment = {
+  kind: "image" | "voice";
+  /** Local preview before the ack; also the re-upload source on retry. */
+  localUri: string;
+  thumbUri: string | null;
+  width: number | null;
+  height: number | null;
+  durationSec: number | null;
+  peaks: number[];
+  /** Set once the upload round trip succeeds; null while only the local file exists. */
+  attachmentId: string | null;
+};
+
 export type PendingEntry = {
   clientId: string;
   body: string;
@@ -21,6 +35,7 @@ export type PendingEntry = {
   createdAt: string;
   status: PendingStatus;
   error?: string;
+  attachment?: PendingAttachment;
 };
 
 export type ChatState = {

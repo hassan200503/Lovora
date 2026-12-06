@@ -43,6 +43,8 @@ export type RequestOptions = {
   method?: "GET" | "POST";
   /** JSON body; omitted for GET. */
   body?: unknown;
+  /** Multipart body (file uploads). Never JSON-stringified, never retried. */
+  form?: FormData;
   /** Retrying is safe (GET semantics, or a request the server dedupes). */
   idempotent?: boolean;
   timeoutMs?: number;
@@ -88,7 +90,9 @@ export class Transport {
 
   async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
     const method = options.method ?? "GET";
-    const idempotent = options.idempotent ?? method === "GET";
+    // A multipart upload is never retried: the server may have stored it
+    // before the response was lost, and a second attempt would double-store.
+    const idempotent = (options.idempotent ?? method === "GET") && options.form === undefined;
     const maxAttempts = (idempotent ? this.retries : 0) + 1;
     let lastError: unknown;
 
@@ -128,6 +132,7 @@ export class Transport {
     const token = await this.getToken?.();
     if (token) headers.authorization = `Bearer ${token}`;
     if (options.body !== undefined) headers["content-type"] = "application/json";
+    // FormData sets its own multipart boundary; no content-type here.
 
     // The token read may have taken a turn (async provider): if the caller
     // aborted in the meantime, fail fast exactly as fetch itself would.
@@ -138,7 +143,7 @@ export class Transport {
       response = await this.fetchImpl(url, {
         method,
         headers,
-        body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+        body: options.form ?? (options.body !== undefined ? JSON.stringify(options.body) : undefined),
         signal: controller.signal,
         // Credentials are never sent: native auth is the bearer token, and
         // cookie sessions stay a web-only concern.

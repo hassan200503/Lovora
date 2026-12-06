@@ -84,15 +84,30 @@ App (Expo, phase 0 scope):
 - Tests: chat model (fold/sync/retry/removed/pagination) and time helpers,
   12 tests; api-client transport + client, 27; web suite unchanged at 393.
 
-## Phase 1 — native quality
+## Phase 1 — native quality (shipped)
 
-- Offline outbox on SQLite (`expo-sqlite`): queue sends while offline,
-  reconcile on sync (the protocol already supports it; the model is pure).
-- Biometric unlock over the Keychain session (`expo-local-authentication`).
-- World accent picker + light/dark follow-system (tokens already carry both).
+- Media producers: photo picker (`expo-image-picker` + `expo-image-manipulator`,
+  the web's 2560px/480px JPEG geometry) and voice notes (`expo-audio` with
+  metering → waveform peaks). Both upload through `POST /api/media/attachment`
+  — one multipart round trip that runs the web's own `prepareUpload` /
+  `saveUploaded` pipeline, so quotas, folder rules and limits are identical.
+  Sends stage optimistically from the local file; a failed upload retries from
+  that same file via tap-to-retry.
+- Durable outbox (`expo-sqlite`, `lovora.db`): a send the network refused is
+  queued on disk with its clientId and flushed oldest-first on chat focus and
+  after every successful delivery; server-side clientId idempotency makes the
+  replays free. Degrades to memory where SQLite is absent.
+- Biometric unlock (`expo-local-authentication`): a full-screen shield greets
+  cold start, re-arms on every return from background, and is toggleable in
+  settings only where the device can actually prompt (hardware + enrolment).
+- Settings tab: world accent picker (us/indigo/sage — applies live, persisted
+  to the Keychain before the first frame paints), app-lock toggle, sign out.
+- Tests: mobile 24 (chat model 7, peaks 4, outbox rows 4, prefs 4, time 5);
+  api-client 30 (transport + client, incl. the multipart never-retried rule).
+
+## Phase 1 — remaining
+
 - Badges, notification categories, reply-from-notification.
-- Media producers: camera/photo picker uploads, voice recording with peaks
-  (the wire's `attachmentId`/`peaks` already exist).
 
 ## Phase 2 — calls and the room
 

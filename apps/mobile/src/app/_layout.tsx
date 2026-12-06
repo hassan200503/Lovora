@@ -17,6 +17,8 @@ import {
   useFonts as useInter,
 } from "@expo-google-fonts/inter";
 import { ThemeProvider, useTheme } from "../theme/theme";
+import { PrefsProvider, usePrefsState } from "../core/prefs";
+import { LockShield } from "../ui/lock";
 
 // Hold the native splash until the four voices are loaded: the first frame
 // must already be Lovora, never a system fallback in the wrong typeface.
@@ -40,17 +42,23 @@ export default function RootLayout() {
   });
   const [frauncesLoaded] = useFraunces({ Fraunces_600SemiBold, Fraunces_400Regular_Italic });
   const [luxLoaded] = useCormorant({ CormorantGaramond_500Medium, CormorantGaramond_600SemiBold });
+  const prefsState = usePrefsState();
 
   useEffect(() => {
-    if (interLoaded && frauncesLoaded && luxLoaded) SplashScreen.hideAsync().catch(() => {});
-  }, [interLoaded, frauncesLoaded, luxLoaded]);
+    if (interLoaded && frauncesLoaded && luxLoaded && prefsState.loaded) SplashScreen.hideAsync().catch(() => {});
+  }, [interLoaded, frauncesLoaded, luxLoaded, prefsState.loaded]);
 
-  if (!interLoaded || !frauncesLoaded || !luxLoaded) return null;
+  if (!interLoaded || !frauncesLoaded || !luxLoaded || !prefsState.loaded) return null;
 
   return (
-    <ThemeProvider>
-      <Shell />
-    </ThemeProvider>
+    <PrefsProvider value={prefsState}>
+      {/* The world choice lands before the first frame: the accent is never wrong. */}
+      <ThemeProvider world={prefsState.prefs.world ?? undefined}>
+        <LockShield>
+          <Shell />
+        </LockShield>
+      </ThemeProvider>
+    </PrefsProvider>
   );
 }
 

@@ -49,6 +49,13 @@ export default function AppLayout() {
           tabBarIcon: ({ color, size }) => <Ionicons name="chatbubbles" color={tint(color)} size={size} />,
         }}
       />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: "Settings",
+          tabBarIcon: ({ color, size }) => <Ionicons name="settings-outline" color={tint(color)} size={size} />,
+        }}
+      />
     </Tabs>
   );
 }

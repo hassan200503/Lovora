@@ -51,6 +51,24 @@ describe("Transport", () => {
     expect(headers.get("authorization")).toBe("Bearer tok-async");
   });
 
+  it("sends FormData as multipart and never retries an upload", async () => {
+    let attempts = 0;
+    const mock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit): Promise<Response> => {
+      attempts += 1;
+      throw new TypeError("load failed"); // would normally be retried if idempotent
+    });
+    const impl = mock as unknown as typeof fetch;
+    const t = new Transport({ baseUrl: "https://api.test", fetchImpl: impl, backoffMs: 1, sleep: noSleep, retries: 3 });
+    const form = new FormData();
+    form.set("kind", "photo");
+    form.set("file", new File(["bytes"], "photo.jpg", { type: "image/jpeg" }));
+    await expect(t.request("/api/media/attachment", { method: "POST", form })).rejects.toBeInstanceOf(LovoraNetworkError);
+    expect(attempts).toBe(1); // uploads are never retried
+    const init = (mock.mock.calls[0]![1] ?? {}) as RequestInit;
+    const headers = new Headers(init.headers);
+    expect(headers.get("content-type")).toBeNull(); // boundary belongs to FormData
+  });
+
   it("rejects a path without a leading slash", async () => {
     const { impl } = fetchScript(() => jsonResponse(200, {}));
     const t = new Transport({ baseUrl: "https://api.test", fetchImpl: impl, sleep: noSleep });

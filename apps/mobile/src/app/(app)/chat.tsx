@@ -7,6 +7,7 @@ import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
 import {
   LovoraApiError,
+  LovoraNetworkError,
   MAX_MESSAGE,
   newClientId,
   type ChatMessage,
@@ -14,6 +15,7 @@ import {
 } from "@lovora/api-client";
 import { client } from "../../core/client";
 import { loadSession } from "../../core/secure-session";
+import { enqueueSend, dropSend, queuedSends } from "../../core/outbox";
 import { messageStamp } from "../../core/time";
 import { useNow } from "../../core/use-now";
 import { useTheme } from "../../theme/theme";
@@ -29,8 +31,11 @@ import {
   retrySend,
   stageSend,
   type ChatState,
+  type PendingAttachment,
   type RenderMessage,
 } from "../../features/chat/model";
+import { useVoiceRecorder } from "../../features/chat/recorder";
+import { pickPhoto, uploadLocalFile, uploadPhoto, uploadVoiceNote } from "../../core/upload";
 
 const POLL_MS = 4_000;
 /** The sync overlap window — the same margin the web loop uses. */
@@ -45,7 +50,8 @@ function prettify(slug: string): string {
 
 type Action =
   | { type: "sync"; sync: ChatSync }
-  | { type: "stage"; clientId: string; body: string }
+  | { type: "stage"; clientId: string; body: string; attachment?: PendingAttachment }
+  | { type: "attach"; clientId: string; attachmentId: string }
   | { type: "failed"; clientId: string; error: string }
   | { type: "retry"; clientId: string };
 
@@ -54,7 +60,16 @@ function reducer(state: ChatState, action: Action): ChatState {
     case "sync":
       return foldSync(state, action.sync);
     case "stage":
-      return stageSend(state, { clientId: action.clientId, body: action.body, replyToId: null, createdAt: new Date().toISOString() });
+      return stageSend(state, { clientId: action.clientId, body: action.body, replyToId: null, createdAt: new Date().toISOString(), attachment: action.attachment });
+    case "attach":
+      return {
+        ...state,
+        pending: state.pending.map((entry) =>
+          entry.clientId === action.clientId && entry.attachment
+            ? { ...entry, attachment: { ...entry.attachment, attachmentId: action.attachmentId } }
+            : entry,
+        ),
+      };
     case "failed":
       return markSendFailed(state, action.clientId, action.error);
     case "retry":
@@ -73,9 +88,11 @@ export default function Chat() {
   const [mySlug, setMySlug] = useState<string>("");
   const [draft, setDraft] = useState("");
   const [loadingMore, setLoadingMore] = useState(false);
+  const recorder = useVoiceRecorder();
 
   const sinceRef = useRef<string | null>(null);
   const syncingRef = useRef(false);
+  const flushingRef = useRef(false);
   const readUpToSentRef = useRef(0);
   const typingSentAtRef = useRef(0);
   const typingOffTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -153,30 +170,95 @@ export default function Chat() {
     }, TYPING_IDLE_MS);
   }
 
-  async function send() {
-    const body = draft.trim();
-    if (!body) return;
-    setDraft("");
-    setTypingOff();
-    void client.chat.apply({ type: "typing", on: false }).catch(() => {});
+  /** A photo: pick and resize locally, stage from the local file, then upload. */
+  async function sendPhoto() {
+    if (recorder.state.recording) return;
+    const picked = await pickPhoto();
+    if (!picked) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 
     const clientId = newClientId();
-    dispatch({ type: "stage", clientId, body });
+    const attachment: PendingAttachment = {
+      kind: "image",
+      localUri: picked.fullUri,
+      thumbUri: picked.thumbUri,
+      width: picked.width,
+      height: picked.height,
+      durationSec: null,
+      peaks: [],
+      attachmentId: null,
+    };
+    dispatch({ type: "stage", clientId, body: "", attachment });
     try {
-      await deliver(clientId, body);
+      const uploaded = await uploadPhoto(picked);
+      dispatch({ type: "attach", clientId, attachmentId: uploaded.id });
+      const sent = await deliver(clientId, "", { attachmentId: uploaded.id, peaks: [] });
+      if (sent) void flushOutbox();
     } catch (err) {
+      if (err instanceof LovoraNetworkError) {
+        // The upload died, so there is no attachmentId yet — the outbox can't
+        // carry it; the staged bubble asks for one tap instead.
+        dispatch({ type: "failed", clientId, error: "Offline — tap to retry." });
+        return;
+      }
       dispatch({
         type: "failed",
         clientId,
-        error: err instanceof LovoraApiError ? err.serverMessage : "Not sent — check your connection.",
+        error: err instanceof LovoraApiError ? err.serverMessage : "Upload failed — tap to retry.",
       });
     }
   }
 
-  /** One send, retried on demand with the same clientId (idempotent server-side). */
-  async function deliver(clientId: string, body: string) {
-    const result = await client.chat.apply({ type: "send", clientId, body });
+  /** A voice note: the recording already exists; stage it, then upload. */
+  async function finishVoice() {
+    const recorded = await recorder.stop();
+    if (!recorded) return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+
+    const clientId = newClientId();
+    const attachment: PendingAttachment = {
+      kind: "voice",
+      localUri: recorded.uri,
+      thumbUri: null,
+      width: null,
+      height: null,
+      durationSec: recorded.durationSec,
+      peaks: recorded.peaks,
+      attachmentId: null,
+    };
+    dispatch({ type: "stage", clientId, body: "", attachment });
+    try {
+      const uploaded = await uploadVoiceNote(recorded.uri, recorded.durationSec);
+      dispatch({ type: "attach", clientId, attachmentId: uploaded.id });
+      const sent = await deliver(clientId, "", { attachmentId: uploaded.id, peaks: attachment.peaks });
+      if (sent) void flushOutbox();
+    } catch (err) {
+      if (err instanceof LovoraNetworkError) {
+        dispatch({ type: "failed", clientId, error: "Offline — tap to retry." });
+        return;
+      }
+      dispatch({
+        type: "failed",
+        clientId,
+        error: err instanceof LovoraApiError ? err.serverMessage : "Upload failed — tap to retry.",
+      });
+    }
+  }
+
+  /**
+   * One send. Returns true when the server acked (or had already folded the
+   * clientId); false on a server refusal; throws on a network failure —
+   * callers queue network failures in the durable outbox. Stable on purpose:
+   * the flush loop and the focus effect hold it without re-firing.
+   */
+  const deliver = useCallback(async (clientId: string, body: string, attachment?: { attachmentId: string; peaks: number[] }): Promise<boolean> => {
+    const result = await client.chat.apply({
+      type: "send",
+      clientId,
+      body,
+      attachmentId: attachment?.attachmentId,
+      peaks: attachment && attachment.peaks.length > 0 ? attachment.peaks : undefined,
+    });
     if (result.ok && result.message) {
       dispatch({
         type: "sync",
@@ -189,8 +271,49 @@ export default function Chat() {
           myReadUpTo: 0,
         },
       });
-    } else if (!result.ok) {
+      return true;
+    }
+    if (!result.ok) {
       dispatch({ type: "failed", clientId, error: result.error });
+    }
+    return false;
+  }, []);
+
+  /** A network death is not a refusal: the send waits in the durable outbox. */
+  const onSendError = useCallback(async (err: unknown, clientId: string, body: string, attachment?: { attachmentId: string; peaks: number[] }) => {
+    if (err instanceof LovoraNetworkError) {
+      await enqueueSend({
+        clientId,
+        body,
+        attachmentId: attachment?.attachmentId ?? null,
+        peaks: attachment?.peaks ?? [],
+        createdAt: new Date().toISOString(),
+      });
+      dispatch({ type: "failed", clientId, error: "Offline — saved, sends when you're back." });
+      return;
+    }
+    dispatch({
+      type: "failed",
+      clientId,
+      error: err instanceof LovoraApiError ? err.serverMessage : "Not sent — check your connection.",
+    });
+  }, []);
+
+  async function send() {
+    const body = draft.trim();
+    if (!body) return;
+    setDraft("");
+    setTypingOff();
+    void client.chat.apply({ type: "typing", on: false }).catch(() => {});
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+
+    const clientId = newClientId();
+    dispatch({ type: "stage", clientId, body });
+    try {
+      const sent = await deliver(clientId, body);
+      if (sent) void flushOutbox();
+    } catch (err) {
+      await onSendError(err, clientId, body);
     }
   }
 
@@ -199,15 +322,72 @@ export default function Chat() {
     if (!pending || pending.status === "sending") return;
     dispatch({ type: "retry", clientId });
     try {
-      await deliver(clientId, pending.body);
+      let attachment: { attachmentId: string; peaks: number[] } | undefined;
+      const staged = pending.attachment;
+      if (staged) {
+        let id = staged.attachmentId;
+        if (!id) {
+          // The first upload never landed; redo it from the local file.
+          const uploaded = await uploadLocalFile({
+            kind: staged.kind,
+            localUri: staged.localUri,
+            thumbUri: staged.thumbUri,
+            width: staged.width,
+            height: staged.height,
+            durationSec: staged.durationSec,
+          });
+          dispatch({ type: "attach", clientId, attachmentId: uploaded.id });
+          id = uploaded.id;
+        }
+        attachment = { attachmentId: id, peaks: staged.peaks };
+      }
+      const sent = await deliver(clientId, pending.body, attachment);
+      if (sent) {
+        void dropSend(clientId);
+        void flushOutbox();
+      }
     } catch (err) {
-      dispatch({
-        type: "failed",
-        clientId,
-        error: err instanceof LovoraApiError ? err.serverMessage : "Not sent — check your connection.",
-      });
+      await onSendError(err, clientId, pending.body, pending.attachment?.attachmentId
+        ? { attachmentId: pending.attachment.attachmentId, peaks: pending.attachment.peaks }
+        : undefined);
     }
   }
+
+  /**
+   * Drains the durable outbox, oldest first. A failure stops the drain (the
+   * network is still down) and the next focus or successful send retries.
+   * Server-side clientId idempotency makes every replay free.
+   */
+  const flushOutbox = useCallback(async () => {
+    if (flushingRef.current) return;
+    flushingRef.current = true;
+    try {
+      const queued = await queuedSends();
+      for (const entry of queued) {
+        try {
+          const sent = await deliver(
+            entry.clientId,
+            entry.body,
+            entry.attachmentId ? { attachmentId: entry.attachmentId, peaks: entry.peaks } : undefined,
+          );
+          if (sent) await dropSend(entry.clientId);
+          else break; // the server refused it; don't spin on the rest
+        } catch {
+          break; // still offline — the queue keeps the send safe
+        }
+      }
+    } finally {
+      flushingRef.current = false;
+    }
+  }, [deliver]);
+
+  // Every return to the chat drains the queue first — the oldest sends go out
+  // before anything new is typed.
+  useFocusEffect(
+    useCallback(() => {
+      void flushOutbox();
+    }, [flushOutbox]),
+  );
 
   const data = useMemo(() => renderMessages(state, mySlug).reverse(), [state, mySlug]);
   const partnerTyping = state.partner?.typing ?? false;
@@ -238,8 +418,13 @@ export default function Chat() {
           onChange={onDraftChange}
           onSend={() => void send()}
           sendDisabled={draft.trim().length === 0}
-          accent={palette.accent}
-          accentInk={palette.accentInk}
+          onPhoto={() => void sendPhoto()}
+          recording={recorder.state.recording}
+          seconds={recorder.state.seconds}
+          peaks={recorder.state.peaks}
+          onMic={() => void recorder.start()}
+          onVoiceCancel={() => recorder.cancel()}
+          onVoiceSend={() => void finishVoice()}
         />
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -275,17 +460,26 @@ function Bubble({
   const { palette } = useTheme();
 
   if (item.kind === "pending") {
+    const { entry } = item;
     return (
       <View style={[styles.bubbleRow, styles.rowMine]}>
         <View style={[styles.bubble, { backgroundColor: palette.accent }]}>
-          <Text variant="body" color="accentInk">
-            {item.entry.body}
-          </Text>
+          {entry.attachment && entry.attachment.kind === "image" ? (
+            <PendingImage uri={entry.attachment.localUri} failed={entry.status === "failed"} />
+          ) : null}
+          {entry.attachment && entry.attachment.kind === "voice" ? (
+            <PendingVoice peaks={entry.attachment.peaks} durationSec={entry.attachment.durationSec} />
+          ) : null}
+          {entry.body ? (
+            <Text variant="body" color="accentInk">
+              {entry.body}
+            </Text>
+          ) : null}
           <Text variant="meta" color="accentInk" style={styles.stamp}>
-            {item.entry.status === "sending" ? "sending…" : item.entry.error ?? "Not delivered"}
+            {entry.status === "sending" ? "sending…" : entry.error ?? "Not delivered"}
           </Text>
-          {item.entry.status === "failed" ? (
-            <Pressable onPress={() => onRetry(item.entry.clientId)} hitSlop={8}>
+          {entry.status === "failed" ? (
+            <Pressable onPress={() => onRetry(entry.clientId)} hitSlop={8}>
               <Text variant="meta" color="accentInk">
                 Tap to retry
               </Text>
@@ -359,6 +553,37 @@ function Quote({ message }: { message: ChatMessage }) {
   );
 }
 
+/** The optimistic photo renders from the local file until the ack replaces it. */
+function PendingImage({ uri, failed }: { uri: string; failed: boolean }) {
+  return (
+    <View>
+      <Image source={{ uri }} style={styles.image} contentFit="cover" recyclingKey={uri} transition={100} />
+      {failed ? (
+        <View style={[styles.pendingVeil, styles.image]} />
+      ) : null}
+    </View>
+  );
+}
+
+function PendingVoice({ peaks, durationSec }: { peaks: number[]; durationSec: number | null }) {
+  const { palette } = useTheme();
+  return (
+    <View style={styles.voice}>
+      <View style={styles.wave}>
+        {peaks.slice(0, 24).map((peak, index) => (
+          <View
+            key={index}
+            style={[styles.waveBar, { height: Math.max(3, Math.round(peak * 22)), backgroundColor: palette.accentInk }]}
+          />
+        ))}
+      </View>
+      <Text variant="meta" color="accentInk">
+        {durationSec !== null ? `${Math.round(durationSec)}s voice note` : "Voice note"}
+      </Text>
+    </View>
+  );
+}
+
 function Attachment({ attachment, mine }: { attachment: NonNullable<ChatMessage["attachment"]>; mine: boolean }) {
   const { palette } = useTheme();
   if (attachment.kind === "image" && attachment.url) {
@@ -395,19 +620,74 @@ function Composer({
   onChange,
   onSend,
   sendDisabled,
-  accent,
-  accentInk,
+  onPhoto,
+  recording,
+  seconds,
+  peaks,
+  onMic,
+  onVoiceCancel,
+  onVoiceSend,
 }: {
   value: string;
   onChange: (next: string) => void;
   onSend: () => void;
   sendDisabled: boolean;
-  accent: string;
-  accentInk: string;
+  onPhoto: () => void;
+  recording: boolean;
+  seconds: number;
+  peaks: number[];
+  onMic: () => void;
+  onVoiceCancel: () => void;
+  onVoiceSend: () => void;
 }) {
   const { palette } = useTheme();
+
+  if (recording) {
+    return (
+      <View style={[styles.composer, { borderTopColor: palette.line }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Discard recording"
+          onPress={onVoiceCancel}
+          style={({ pressed }) => [styles.send, { backgroundColor: palette.surface2, opacity: pressed ? 0.7 : 1 }]}
+        >
+          <Ionicons name="trash-outline" size={20} color={palette.danger} />
+        </Pressable>
+        <View style={[styles.recording, { backgroundColor: palette.surface2, borderColor: palette.line }]}>
+          <View style={styles.liveWave}>
+            {peaks.slice(-28).map((peak, index) => (
+              <View
+                key={index}
+                style={[styles.waveBar, { height: Math.max(3, Math.round(peak * 22)), backgroundColor: palette.accent }]}
+              />
+            ))}
+          </View>
+          <Text variant="meta" color="accent">
+            {formatClock(seconds)}
+          </Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Send voice note"
+          onPress={onVoiceSend}
+          style={({ pressed }) => [styles.send, { backgroundColor: palette.accent, opacity: pressed ? 0.85 : 1 }]}
+        >
+          <Ionicons name="checkmark" size={24} color={palette.accentInk} />
+        </Pressable>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.composer, { borderTopColor: palette.line }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Send a photo"
+        onPress={onPhoto}
+        style={({ pressed }) => [styles.send, { backgroundColor: palette.surface2, opacity: pressed ? 0.7 : 1 }]}
+      >
+        <Ionicons name="image-outline" size={22} color={palette.muted} />
+      </Pressable>
       <TextInput
         value={value}
         onChangeText={onChange}
@@ -419,18 +699,30 @@ function Composer({
       />
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel="Record a voice note"
+        onPress={onMic}
+        style={({ pressed }) => [styles.send, { backgroundColor: palette.surface2, opacity: pressed ? 0.7 : 1 }]}
+      >
+        <Ionicons name="mic-outline" size={22} color={palette.muted} />
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
         accessibilityLabel="Send"
         disabled={sendDisabled}
         onPress={onSend}
         style={({ pressed }) => [
           styles.send,
-          { backgroundColor: accent, opacity: sendDisabled ? 0.4 : pressed ? 0.85 : 1 },
+          { backgroundColor: palette.accent, opacity: sendDisabled ? 0.4 : pressed ? 0.85 : 1 },
         ]}
       >
-        <Ionicons name="arrow-up" size={22} color={accentInk} />
+        <Ionicons name="arrow-up" size={22} color={palette.accentInk} />
       </Pressable>
     </View>
   );
+}
+
+function formatClock(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
 const styles = StyleSheet.create({  flex: { flex: 1 },
@@ -451,9 +743,21 @@ const styles = StyleSheet.create({  flex: { flex: 1 },
   reactions: { flexDirection: "row", gap: space[2] },
   quote: { borderLeftWidth: 2, paddingLeft: space[2] },
   image: { width: 220, height: 220, borderRadius: radii.media },
+  pendingVeil: { backgroundColor: "rgba(0,0,0,0.28)", position: "absolute", top: 0, left: 0 },
   voice: { gap: space[1] },
   wave: { flexDirection: "row", alignItems: "flex-end", gap: 2, height: 24 },
   waveBar: { width: 3, borderRadius: 2 },
+  recording: {
+    flex: 1,
+    height: 44,
+    borderRadius: radii.field,
+    borderWidth: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[3],
+    paddingHorizontal: space[4],
+  },
+  liveWave: { flex: 1, flexDirection: "row", alignItems: "flex-end", gap: 2, height: 22, overflow: "hidden" },
   composer: {
     flexDirection: "row",
     alignItems: "flex-end",

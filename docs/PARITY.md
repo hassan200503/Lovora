@@ -8,7 +8,7 @@ The Expo app (`apps/mobile`) is now a first-class client of the existing backend
 
 - Row 1: native sign-in and sliding refresh (`POST /api/auth/native`), Keychain/Keystore session, same `sessionVersion` revocation as the web; sign-up/invitations remain web-only (phase 1+ deep links).
 - Rows 4, 5: Together home (`GET/POST /api/home`) ships the journey clock, the daily question with the both-answered reveal and the deterministic verse.
-- Rows 6, 8: chat ships the web protocol end to end — `clientId` idempotent sends with tap-to-retry, delta sync, quotes, reactions, deleted states, read/delivered ticks, typing; media is display-only until the upload producers land (phase 1).
+- Rows 6, 8: chat ships the web protocol end to end — `clientId` idempotent sends with tap-to-retry, delta sync, quotes, reactions, deleted states, read/delivered ticks, typing; media producers are native now (photo picker + voice notes upload through `POST /api/media/attachment`, the web's own prepare/save pipeline and quota), with a durable SQLite outbox for sends the network refused.
 - Row 11: presence via a 45s foreground pulse; no background writes.
 - Row 9: the client methods (`calls.sync/apply/ice`) exist; ringing UI waits on CallKit/ConnectionService (phase 2).
 

@@ -111,6 +111,29 @@ describe("LovoraClient", () => {
     expect(urls[0]).toContain("since=2026-01-01T00%3A00%3A00.000Z");
     expect(urls[1]).toContain("after=4");
   });
+
+  it("uploads a chat attachment and validates the result", async () => {
+    const client = clientWith((url, init) => {
+      expect(url).toBe("https://api.test/api/media/attachment");
+      expect(init.body).toBeInstanceOf(FormData);
+      const headers = new Headers(init.headers);
+      expect(headers.get("content-type")).toBeNull(); // the boundary belongs to FormData
+      return jsonResponse(200, { ok: true, id: "m_123", width: 1080, height: 1920, durationSec: null });
+    });
+    const form = new FormData();
+    form.set("kind", "photo");
+    form.set("file", new File(["bytes"], "photo.jpg", { type: "image/jpeg" }));
+    const result = await client.media.uploadAttachment(form);
+    expect(result).toEqual({ ok: true, id: "m_123", width: 1080, height: 1920, durationSec: null });
+  });
+
+  it("throws a contract error for a malformed upload result", async () => {
+    const client = clientWith(() => jsonResponse(200, { ok: true, id: 42 }));
+    const form = new FormData();
+    form.set("kind", "song");
+    form.set("file", new File(["bytes"], "voice.m4a", { type: "audio/x-m4a" }));
+    await expect(client.media.uploadAttachment(form)).rejects.toBeInstanceOf(LovoraContractError);
+  });
 });
 
 describe("newClientId", () => {
