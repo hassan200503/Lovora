@@ -58,6 +58,8 @@ export default function AppLayout() {
       />
       {/* The room is a place you enter from Together, not a destination. */}
       <Tabs.Screen name="room" options={{ href: null }} />
+      {/* The gallery is entered from Together as well. */}
+      <Tabs.Screen name="gallery" options={{ href: null }} />
     </Tabs>
   );
 }

@@ -35,6 +35,7 @@ import {
   type RenderMessage,
 } from "../../features/chat/model";
 import { useVoiceRecorder } from "../../features/chat/recorder";
+import { MiniAudio } from "../../features/media/mini-audio";
 import { pickPhoto, uploadLocalFile, uploadPhoto, uploadVoiceNote } from "../../core/upload";
 
 const POLL_MS = 4_000;
@@ -597,20 +598,27 @@ function Attachment({ attachment, mine }: { attachment: NonNullable<ChatMessage[
       />
     );
   }
-  // Voice notes render as their waveform; playback arrives with the media phase.
+  // Voice notes play in place once uploaded; a staged send keeps its waveform.
+  if (!attachment.url) {
+    return (
+      <View style={styles.voice}>
+        <View style={styles.wave}>
+          {attachment.peaks.slice(0, 24).map((peak, index) => (
+            <View
+              key={index}
+              style={[styles.waveBar, { height: Math.max(3, Math.round(peak * 22)), backgroundColor: mine ? palette.accentInk : palette.muted }]}
+            />
+          ))}
+        </View>
+        <Text variant="meta" color={mine ? "accentInk" : "muted"}>
+          {attachment.durationSec !== null ? `${Math.round(attachment.durationSec)}s voice note` : "Voice note"}
+        </Text>
+      </View>
+    );
+  }
   return (
     <View style={styles.voice}>
-      <View style={styles.wave}>
-        {attachment.peaks.slice(0, 24).map((peak, index) => (
-          <View
-            key={index}
-            style={[styles.waveBar, { height: Math.max(3, Math.round(peak * 22)), backgroundColor: mine ? palette.accentInk : palette.muted }]}
-          />
-        ))}
-      </View>
-      <Text variant="meta" color={mine ? "accentInk" : "muted"}>
-        {attachment.durationSec !== null ? `${Math.round(attachment.durationSec)}s voice note` : "Voice note"}
-      </Text>
+      <MiniAudio url={attachment.url} peaks={attachment.peaks} durationSec={attachment.durationSec} variant="bubble" mine={mine} />
     </View>
   );
 }

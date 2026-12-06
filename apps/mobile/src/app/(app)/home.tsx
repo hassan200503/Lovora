@@ -141,6 +141,23 @@ export default function Home() {
           </View>
         </Pressable>
 
+        <Pressable onPress={() => router.push("/(app)/gallery")} accessibilityRole="button" accessibilityLabel="Open the shared gallery">
+          <View style={[styles.roomRow, { borderColor: palette.line }]}>
+            <View style={[styles.roomIcon, { backgroundColor: palette.goldSoft }]}>
+              <Ionicons name="images-outline" size={20} color={palette.goldInk} />
+            </View>
+            <View style={styles.roomCopy}>
+              <Text variant="cardTitle" color="ink">
+                Our gallery
+              </Text>
+              <Text variant="small" color="muted">
+                Every photo, video and song — saved for two.
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={palette.muted} />
+          </View>
+        </Pressable>
+
         <QuestionCard view={view} mySlug={me?.slug ?? ""} partnerName={partnerName} />
 
         {view.question.myAnswered && !view.question.bothAnswered ? (

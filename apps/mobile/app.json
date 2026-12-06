@@ -44,7 +44,15 @@
           "color": "#d6b67c"
         }
       ],
-      "expo-audio"
+      "expo-audio",
+      "expo-video",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Let Lovora share your photos with your person and save theirs to your library.",
+          "savePhotosPermission": "Let Lovora save shared photos to your library."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

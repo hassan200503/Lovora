@@ -14,3 +14,4 @@ export * from "./auth";
 export * from "./devices";
 export * from "./media";
 export * from "./room";
+export * from "./gallery";

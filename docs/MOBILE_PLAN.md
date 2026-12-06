@@ -130,8 +130,38 @@ App (Expo, phase 0 scope):
 - Calls (next): `client.calls.sync/apply/ice` exist and are typed, but real
   ringing needs `react-native-webrtc` plus CallKit/ConnectionService — native
   modules that require an EAS dev-client build and cannot be exercised from
-  Expo Go. The engine + call screen land with that build (phase 2 continues);
-  the protocol surface is already shared and ready for it.
+  Expo Go. The engine + call screen land with that build; the protocol
+  surface is already shared and ready for it.
+
+## Phase 3 — the shared gallery (shipped)
+
+- Wire + client: `packages/api-client/src/wire/gallery.ts` mirrors the
+  server's `MediaCard`/page/stats shapes exactly; `client.gallery.page/stats/item`
+  cover the three GET routes (keyset pagination, opaque cursors).
+- Pure model (`src/features/gallery/model.ts`): `replacePage` / `appendPage`
+  folds with id dedupe (a slow next-page reply racing a refresh can never
+  duplicate a cell), explicit `end`, filter switches that reset the shelf but
+  keep the stats strip, photo-pager selection and per-card stage selection.
+- Screen (`src/app/(app)/gallery.tsx`): three-column grid, All / Photos /
+  Videos / Songs chips, the shared-gallery summary strip, unseen badge,
+  pull-to-refresh, cursor-walked infinite scroll, honest empty states, and
+  `place: "gallery"` presence on focus. Entered from a home card.
+- Viewer (`src/features/gallery/viewer.tsx`): photos page full-screen with
+  dots and save-to-device (`expo-media-library` `Asset.create` over
+  `expo-file-system` `File.downloadFileAsync`, with a graceful
+  permission-denied path); YouTube items play in the official embed; uploaded
+  videos play in `expo-video`; uploaded songs in the shared `MiniAudio`
+  (`expo-audio`) stage with tap-to-seek. Every card shows caption, byline and
+  its comments — read-only on native, composed on the web.
+- Chat voice notes now play in place (the "media phase" promise): the same
+  `MiniAudio` fills the bubble's waveform with progress; staged sends keep
+  their static waveform.
+- Build groundwork: `apps/mobile/eas.json` (development, simulator, preview,
+  production profiles) is in place; the EAS dev-client build remains the
+  human gate (H16) that unlocks the calls engine (`react-native-webrtc` +
+  CallKit/ConnectionService) and room playback of uploaded files.
+- Tests: mobile 42 (gallery model 9: page folds, dedupe, end, filter reset,
+  stats persistence, photo pager, stage selection, label fallbacks).
 
 ## Deployment inputs
 

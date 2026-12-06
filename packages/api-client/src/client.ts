@@ -26,6 +26,9 @@ import {
   type ChatSync,
   type DeviceRegistration,
   type DeviceRemoval,
+  type GalleryItemDetail,
+  type GalleryPage,
+  type GalleryStats,
   type HomeView,
   type NativeAuthBody,
   type NativeAuthResult,
@@ -199,6 +202,32 @@ export class LovoraClient {
       }
       return result.data;
     },
+  };
+
+  // ─── Shared gallery ───────────────────────────────────────────────────────
+
+  readonly gallery = {
+    /**
+     * One page of the couple's gallery, newest first. Filters compose
+     * (kind × source × collection × by); `cursor` continues a shelf.
+     * Plain reads — the transport may retry them freely.
+     */
+    page: (input: { kind?: string | null; by?: string | null; collection?: string | null; source?: string | null; cursor?: string | null; signal?: AbortSignal } = {}): Promise<GalleryPage> => {
+      const params = new URLSearchParams();
+      if (input.kind) params.set("kind", input.kind);
+      if (input.by) params.set("by", input.by);
+      if (input.collection) params.set("collection", input.collection);
+      if (input.source) params.set("source", input.source);
+      if (input.cursor) params.set("cursor", input.cursor);
+      const qs = params.toString();
+      return this.transport.request<GalleryPage>(`/api/gallery${qs ? `?${qs}` : ""}`, { signal: input.signal });
+    },
+    /** Counts for the gallery summary — one round trip. */
+    stats: (input: { signal?: AbortSignal } = {}): Promise<GalleryStats> =>
+      this.transport.request<GalleryStats>("/api/gallery/stats", { signal: input.signal }),
+    /** One card with its comments (read-only on native; composing stays on the web). */
+    item: (id: string, input: { signal?: AbortSignal } = {}): Promise<GalleryItemDetail> =>
+      this.transport.request<GalleryItemDetail>(`/api/gallery/${id}`, { signal: input.signal }),
   };
 
   // ─── Home ─────────────────────────────────────────────────────────────────
