@@ -1,12 +1,12 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { and, eq, gte, isNull, lte } from "drizzle-orm";
-import { getDb } from "@/lib/db/client";
+import { getDb, withSchema } from "@/lib/db/client";
 import { coupleMembers, dailyAnswers, people, profiles, pushSubscriptions, ritualChecks, rituals } from "@/lib/db/schema";
 import { nairobiDay } from "@/lib/together/questions";
 import { weekStart } from "@/lib/rituals/queries";
 import { pushTo } from "@/lib/push/server";
-import { expiringInvitations, expiryNoticePayload, markNoticeDelivered } from "@/lib/invites/notice";
+import { claimNotice, expiringInvitations, expiryNoticePayload, releaseNotice } from "@/lib/invites/notice";
 
 export const maxDuration = 60;
 
@@ -168,19 +168,26 @@ async function handle(req: NextRequest) {
   }
 
   // Day-6 expiry notice: a live link in its final day should not die quietly.
-  const expiring = await expiringInvitations(db, now);
+  const expiring = await withSchema(() => expiringInvitations(db, now));
   let inviteNotices = 0;
   for (const invitation of expiring) {
+    // One claim wins even if two runs overlap; a claim that reached no device
+    // is released so the next hourly run retries while the link is alive.
+    let claimed = false;
     try {
+      claimed = await claimNotice(db, invitation.id, now);
+      if (!claimed) continue;
       const sent = await pushTo([invitation.createdBy], expiryNoticePayload(invitation, now), {
         ttl: 24 * 3600,
         urgency: "normal",
       });
-      // Delivered means recorded: the notice never repeats, and an unsent one
-      // stays queued for the next hourly run until the link expires.
-      if (sent > 0) await markNoticeDelivered(db, invitation.id, now);
+      if (sent === 0) {
+        await releaseNotice(db, invitation.id);
+        claimed = false;
+      }
       inviteNotices += sent;
     } catch {
+      if (claimed) await releaseNotice(db, invitation.id);
       // One failed notice must not eat the rest; the next hourly run retries it.
     }
   }

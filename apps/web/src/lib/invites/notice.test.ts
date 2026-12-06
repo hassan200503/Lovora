@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import * as schema from "@/lib/db/schema";
 import type { getDb } from "@/lib/db/client";
 import { consumeInvitation, createInvitation, revokeInvitations } from "@/lib/auth/invite";
-import { expiringInvitations, expiryNoticePayload, markNoticeDelivered } from "./notice";
+import { claimNotice, expiringInvitations, expiryNoticePayload, releaseNotice } from "./notice";
 
 vi.mock("server-only", () => ({}));
 
@@ -75,13 +75,24 @@ describe("expiringInvitations", () => {
     expect(await expiringInvitations(db, new Date())).toEqual([]);
   });
 
-  it("delivers exactly once, even when a cron run was missed", async () => {
+  it("claims exactly once, even when two runs overlap or one was missed", async () => {
     const c = await couple("Us");
     const a = await person("host");
     await createInvitation(db, c.id, a.id, 23 * HOUR);
     const [row] = await expiringInvitations(db, new Date());
-    await markNoticeDelivered(db, row.id, new Date());
+    expect(await claimNotice(db, row.id, new Date())).toBe(true);
+    expect(await claimNotice(db, row.id, new Date())).toBe(false);
     expect(await expiringInvitations(db, new Date())).toEqual([]);
+  });
+
+  it("gives a claim back when the push reached no device", async () => {
+    const c = await couple("Us");
+    const a = await person("host");
+    await createInvitation(db, c.id, a.id, 23 * HOUR);
+    const [row] = await expiringInvitations(db, new Date());
+    await claimNotice(db, row.id, new Date());
+    await releaseNotice(db, row.id);
+    expect((await expiringInvitations(db, new Date())).map((r) => r.createdBy)).toEqual([a.id]);
   });
 
   it("skips a revoked link", async () => {
@@ -115,19 +126,29 @@ describe("expiringInvitations", () => {
 });
 
 describe("expiryNoticePayload", () => {
-  it("speaks in real time left, pinned to the invitation", () => {
-    const now = new Date("2026-12-06T12:00:00Z");
-    const early = expiryNoticePayload(
-      { id: "inv-1", coupleId: "c-1", createdBy: "p-1", expiresAt: new Date(now.getTime() + 23 * HOUR) },
-      now,
+  it("says tomorrow only when the expiry really lands on another day", () => {
+    const morning = new Date("2026-12-06T08:00:00Z");
+    const tonight = expiryNoticePayload(
+      { id: "inv-1", coupleId: "c-1", createdBy: "p-1", expiresAt: new Date(morning.getTime() + 13 * HOUR) },
+      morning,
     );
-    expect(early).toMatchObject({ type: "reminder", url: "/welcome/invite", tag: "invite-inv-1" });
-    expect(early.title).toContain("expires tomorrow");
+    expect(tonight.title).toContain("in about 13 hours");
 
+    const noon = new Date("2026-12-06T12:00:00Z");
+    const tomorrow = expiryNoticePayload(
+      { id: "inv-2", coupleId: "c-1", createdBy: "p-1", expiresAt: new Date(noon.getTime() + 13 * HOUR) },
+      noon,
+    );
+    expect(tomorrow.title).toContain("expires tomorrow");
+  });
+
+  it("stays honest late in the final day, pinned to the invitation", () => {
+    const now = new Date("2026-12-06T12:00:00Z");
     const late = expiryNoticePayload(
-      { id: "inv-2", coupleId: "c-1", createdBy: "p-1", expiresAt: new Date(now.getTime() + 3 * HOUR) },
+      { id: "inv-3", coupleId: "c-1", createdBy: "p-1", expiresAt: new Date(now.getTime() + 3 * HOUR) },
       now,
     );
+    expect(late).toMatchObject({ type: "reminder", url: "/welcome/invite", tag: "invite-inv-3" });
     expect(late.title).toContain("in about 3 hours");
   });
 });
