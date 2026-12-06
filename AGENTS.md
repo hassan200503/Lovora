@@ -46,6 +46,8 @@ A change is done only when typegen, typecheck, lint, test, build and the product
 - `apps/web/src/lib` — domain/service layer: `db/` (Drizzle schema), `actions/` (server actions), `auth/`, `chat/`, `calls/`, `together/`, `media/`, `trends/`, `research/`, `journey/`.
 - `packages/domain` — framework-free product/domain code shared by web and future mobile; currently the brand constants.
 - `packages/ui-tokens` — semantic colour, type, spacing, radius, elevation and motion tokens shared by web and future mobile; `tokens.css` is generated from `src/tokens.ts`.
+- `packages/api-client` — the typed client every Lovora app uses against the API: `wire/` contracts shared with the server, transport (idempotency, timeouts, retries), and concerns (auth, chat, calls, pulse, push, home).
+- `apps/mobile` — the Expo app (SDK 58, expo-router): a first-class client of the same backend (ADR-007); session in Keychain/Keystore, chat delta sync with optimistic `clientId` sends, presence pulse; see `docs/MOBILE_PLAN.md`.
 - `packages/config` — shared TypeScript base config.
 - `apps/web/src/lib/db/schema.ts` — all 38 tables and indexes; migrations in `apps/web/drizzle/`.
 - `apps/web/public` — PWA manifest assets and the push service worker.

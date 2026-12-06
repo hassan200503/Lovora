@@ -1,0 +1,110 @@
+# Lovora mobile — plan and phase 0 record
+
+The native app is a first-class client of the Lovora backend — same routes,
+same session semantics, same sync protocol (ADR-007). This document records
+the plan derived from the deep analysis of the repo, what phase 0 ships, and
+what follows.
+
+## Why native, and why now
+
+Lovora is a private world for two. Its web PWA already carries the whole
+product; native earns its place on three things the browser cannot do:
+
+1. **Presence that feels like presence.** Push for messages and calls, a
+   lock-screen that says "Alex is typing", CallKit ringing.
+2. **A session that lives in hardware.** Keychain/Keystore, Face ID,
+   one revocation story with the web (`sessionVersion`).
+3. **A home screen worth returning to.** The daily question as a ritual,
+   the journey clock, the verse — an app icon instead of a bookmark.
+
+The engineering insight from the analysis: the backend was already
+mobile-shaped. Chat's `clientId` idempotency, delta sync with overlap
+windows, server-owned monotonic ids and signed call tokens are exactly the
+protocol an unreliable mobile network needs. The correct move was not a
+database migration but a thin, surgical seam (ADR-007).
+
+## Architecture
+
+```
+apps/mobile (Expo 58, RN 0.88, expo-router, strict TS)
+  ├─ src/app        routes: gate → sign-in → (app) tabs [Together, Chat]
+  ├─ src/core       session (Keychain), api client, presence pulse, push, time
+  ├─ src/features   framework-free state machines (chat fold/sync/retry)
+  ├─ src/theme      @lovora/ui-tokens → RN bridge (rem/px/ms, palettes, type)
+  └─ src/ui         the primitives: Text, Button, Field, Wordmark
+
+packages/api-client
+  ├─ wire/          request/response contracts shared with the server
+  ├─ transport.ts   fetch + AbortController, explicit idempotency, retries
+  └─ client.ts      typed concerns: auth, chat, calls, pulse, push, home
+```
+
+Design rules carried from the web:
+
+- Every palette, radius, spacing and duration comes from `@lovora/ui-tokens`
+  — the RN bridge only converts units, it never invents a value.
+- One `Text`, one `Button`, one `Field`; press states dim, never scale;
+  44pt touch minimum; gold reserved for the moment, accent for the action.
+- The couple is derived from the verified session everywhere; no request
+  ever supplies a couple id.
+- No poll that writes on every tick: chat delta-syncs (read) every 4s while
+  focused, home refreshes (read) every 30s, presence beats every 45s while
+  foregrounded, typing/read-receipts are event-driven.
+- Optimistic sends carry a `clientId`; a retried send is the same send.
+
+## Phase 0 — shipped (this change)
+
+Server seam (surgical, tested):
+
+- `packages/api-client` — new shared client + wire contracts; web chat/call
+  types moved here verbatim (web re-exports keep compiling).
+- `POST /api/auth/native` — password sign-in (same `authenticate()`, same
+  rate limits) and sliding-window refresh; bearer sessions in `readSession`.
+- `GET/POST /api/home` — the one-round-trip home view + the answer write.
+- `POST /api/push/device` — person-scoped Expo push registration/removal;
+  `push_devices` table + migration; Expo fan-out beside web push (calls →
+  time-sensitive, messages → default).
+
+App (Expo, phase 0 scope):
+
+- Auth gate: fresh session → in; stale → silent sliding refresh; dead →
+  sign-in. Splash covers the check; fonts load before the first frame.
+- Sign-in: the same credentials and error copy as the web; haptics on
+  success/failure; account creation stays on the web (invitations are the
+  only way into a couple).
+- Together (home tab): journey card (chapter, day count, next visit),
+  today's question with the full state machine (compose → waiting →
+  both-answered reveal → verse), partner presence, unread row.
+- Chat tab: inverted list, optimistic sends with retry-on-tap (same
+  `clientId`), edit/deleted states, quote rendering, reactions, image
+  attachments, voice-note waveform, read/delivered ticks, typing indicator,
+  pagination.
+- Shell: themed native tab bar, foreground presence pulse, best-effort push
+  registration, notification tap → chat.
+- Tests: chat model (fold/sync/retry/removed/pagination) and time helpers,
+  12 tests; api-client transport + client, 27; web suite unchanged at 393.
+
+## Phase 1 — native quality
+
+- Offline outbox on SQLite (`expo-sqlite`): queue sends while offline,
+  reconcile on sync (the protocol already supports it; the model is pure).
+- Biometric unlock over the Keychain session (`expo-local-authentication`).
+- World accent picker + light/dark follow-system (tokens already carry both).
+- Badges, notification categories, reply-from-notification.
+- Media producers: camera/photo picker uploads, voice recording with peaks
+  (the wire's `attachmentId`/`peaks` already exist).
+
+## Phase 2 — calls and the room
+
+- CallKit / ConnectionService ringing over the existing call sync/apply/ice
+  methods; TURN for relayed paths (E4-002/E4-003).
+- Together room on native: stage + chat dock (the sync protocol is shared
+  and measured); YouTube via the official player only.
+
+## Deployment inputs
+
+- `EXPO_PUBLIC_API_URL` — the web deployment the app is a client of.
+- `EXPO_PUBLIC_PROJECT_ID` — the EAS project id (push tokens).
+- Store assets: icon and splash are template placeholders until real Lovora
+  art lands in `apps/mobile/assets/images/`.
+- Human tasks (certificates, store review) stay in `.loop/HUMAN_TASKS.md`.

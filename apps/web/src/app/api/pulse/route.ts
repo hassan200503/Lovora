@@ -6,22 +6,10 @@ import { media, presence, roomEvents, roomState } from "@/lib/db/schema";
 import { unseenCount } from "@/lib/media/queries";
 import { markDelivered, unreadSummary } from "@/lib/chat/server";
 import { currentCall } from "@/lib/calls/server";
-import type { CallView } from "@/lib/calls/types";
 import { withSchema } from "@/lib/db/client";
+import type { PulseResponse } from "@lovora/api-client/wire";
 
 const PLACES = new Set(["site", "room", "gallery", "chat", "away"]);
-
-export type PulseResponse = {
-  serverNow: string;
-  partners: { slug: string; online: boolean; lastSeenAt: string | null; place: string | null }[];
-  unseenGallery: number;
-  room: { playing: boolean; title: string | null; bySlug: string | null; updatedAt: string } | null;
-  events: { id: number; kind: string; body: string; slug: string }[];
-  lastEventId: number;
-  chat: { unread: number; latest: { id: number; slug: string; body: string } | null };
-  /** A call I'm part of that is ringing or connected. */
-  call: CallView | null;
-};
 
 const ONLINE_MS = 70_000;
 

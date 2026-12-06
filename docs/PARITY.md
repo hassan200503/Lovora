@@ -2,6 +2,16 @@
 
 Legend: **Yes** = shipped today; **Partial** = exists with a single-couple or incomplete implementation; **No** = missing; **v1** targets are what must be true for the MVP; **Mobile** is the Expo app (E8). Every row has at least one backlog story in `.loop/prd.json`; no row may be dropped without updating this file.
 
+## Mobile phase 0 (shipped — see ADR-007 and docs/MOBILE_PLAN.md)
+
+The Expo app (`apps/mobile`) is now a first-class client of the existing backend through `packages/api-client`; the Supabase coupling for mobile is superseded by ADR-007.
+
+- Row 1: native sign-in and sliding refresh (`POST /api/auth/native`), Keychain/Keystore session, same `sessionVersion` revocation as the web; sign-up/invitations remain web-only (phase 1+ deep links).
+- Rows 4, 5: Together home (`GET/POST /api/home`) ships the journey clock, the daily question with the both-answered reveal and the deterministic verse.
+- Rows 6, 8: chat ships the web protocol end to end — `clientId` idempotent sends with tap-to-retry, delta sync, quotes, reactions, deleted states, read/delivered ticks, typing; media is display-only until the upload producers land (phase 1).
+- Row 11: presence via a 45s foreground pulse; no background writes.
+- Row 9: the client methods (`calls.sync/apply/ice`) exist; ringing UI waits on CallKit/ConnectionService (phase 2).
+
 | # | Feature | Target module | Web today | Web v1 target | iOS/Android v1 | Stories | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Sign up / sign in / sign out | apps/web, apps/mobile, packages/api-client | Partial (slug + passcode, seeded accounts) | Yes: email OTP/magic link, Apple, Google, sign out everywhere | Yes + secure session | E1-003, E1-004, E1-007 | No recovery or self-signup today. |

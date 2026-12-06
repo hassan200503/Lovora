@@ -954,6 +954,29 @@ export const pushSubscriptions = pgTable(
   (t) => [uniqueIndex("push_endpoint").on(t.endpoint), index("push_person").on(t.personId)],
 );
 
+/**
+ * Native push devices (iOS/Android), registered by the signed-in person and
+ * reached through Expo's push service. Person-scoped exactly like a web-push
+ * subscription: the row belongs to whoever registered it, and `pushTo` fans
+ * out to both kinds of device.
+ */
+export const pushDevices = pgTable(
+  "push_devices",
+  {
+    id: id(),
+    personId: uuid("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+    platform: text("platform").$type<"ios" | "android">().notNull(),
+    /** The Expo push token, unique per device install. */
+    expoToken: text("expo_token").notNull(),
+    appVersion: text("app_version"),
+    deviceName: text("device_name"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    lastSuccessAt: timestamp("last_success_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("push_device_token").on(t.expoToken), index("push_device_person").on(t.personId)],
+);
+
 /** Small shared settings every server instance should agree on (e.g. the media signing delegation). */
 export const kv = pgTable("kv", {
   key: text("key").primaryKey(),

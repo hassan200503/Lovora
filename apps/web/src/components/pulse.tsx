@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import type { PulseResponse } from "@/app/api/pulse/route";
+import type { PulseResponse } from "@lovora/api-client/wire";
 import { Avatar } from "./avatar";
 import { IconX } from "./icons";
 import { useMembers } from "./me-context";
