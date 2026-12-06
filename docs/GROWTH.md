@@ -102,7 +102,10 @@ Map the failing G6 metric to a lever before building anything new:
 - [H] H5, ODPC registration and legal review (Kenya data-protection
   obligations) before any public promotion.
 - [A] OG share cards and landing meta audit; a WhatsApp-shaped invite share
-  text; accept-page first-run polish for the second joiner.
+  text; accept-page first-run polish for the second joiner. **Done on
+  `autonomous/trust-contract`** — per-token ISR share cards with honest expiry
+  copy, WhatsApp-shaped share text, join-page polish, and a day-6 notice that
+  is level-triggered and outage-proof.
 
 **First 30 days:** recruit the founding 5–10 couples by hand from channel 2;
 measure the G1–G5 baseline; make exactly one gate response.

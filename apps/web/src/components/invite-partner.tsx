@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { BRAND } from "@lovora/domain";
 import { createPartnerInvite, revokePartnerInvite } from "@/lib/actions/personal";
-import { inviteMessage, whatsappShareUrl } from "@/lib/invite/share";
+import { inviteMessage, whatsappShareUrl } from "@/lib/invites/share";
 
 /** Fired once a usable invite link exists; the welcome checklist listens. */
 export const INVITE_CREATED_EVENT = "lovora:invite-created";
