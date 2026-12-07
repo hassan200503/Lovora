@@ -252,7 +252,7 @@ export function AppChrome({ brand, me, members, primary }: { brand: string; me: 
                   <span className={`grid h-7 w-11 place-items-center rounded-full transition-colors ${active ? "bg-accent-soft text-accent" : ""}`}>
                     <Icon size={21} strokeWidth={active ? 2.05 : 1.65} />
                   </span>
-                  <span className="max-w-full truncate px-0.5">{item.label.replace("Our story", "Story")}</span>
+                  <span className="max-w-full px-0.5 text-center leading-[1.15]">{item.label.replace("Our story", "Story")}</span>
                   {count > 0 && (
                     <span className="absolute right-[18%] top-1 grid min-w-4 place-items-center rounded-full bg-accent px-1 text-[0.56rem] font-bold leading-4 text-accent-ink ring-2 ring-bg">
                       {count > 99 ? "99+" : count}
