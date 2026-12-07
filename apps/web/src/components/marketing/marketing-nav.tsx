@@ -7,8 +7,8 @@ import { IconArrowRight, IconMenu, IconX, Monogram } from "@/components/icons";
 const LINKS = [
   { href: "#world", label: "The world" },
   { href: "#inside", label: "Inside" },
-  { href: "#privacy", label: "Privacy" },
   { href: "#cinema", label: "The reel" },
+  { href: "#privacy", label: "Privacy" },
   { href: "#rituals", label: "Rituals" },
   { href: "#questions", label: "Questions" },
 ] as const;
@@ -52,8 +52,8 @@ export function MarketingNav() {
         <Link href="#top" className="group flex items-center gap-3">
           <Monogram size={30} />
           <span className="flex flex-col leading-none">
-            <span className="font-lux text-[1.35rem] font-medium tracking-[0.16em] text-[var(--lp-ink)]">LOVORA</span>
-            <span className="mt-1 font-mono text-[0.48rem] uppercase tracking-[0.3em] text-[var(--lp-faint)]">A private world for two</span>
+            <span className="lp-nav-word">LOVORA</span>
+            <span className="lp-nav-tagline hidden sm:block">A private world for two</span>
           </span>
         </Link>
 

@@ -20,6 +20,12 @@ const nextConfig: NextConfig = {
         source: "/(.*)",
         headers: Object.entries(headers).map(([key, value]) => ({ key, value })),
       },
+      {
+        // The landing loops are content-addressed by hand: rename the file when
+        // the cut changes so repeat visits and the CDN can cache them forever.
+        source: "/media/loops/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
     ];
   },
 };
