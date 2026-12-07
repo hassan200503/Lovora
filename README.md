@@ -12,7 +12,7 @@ Lovora brings the parts of a couple's shared life that usually end up in separat
 
 ## Production screenshots
 
-The screenshots below were captured from the deployed production URL on 23 November 2026. They are checked-in repository assets, not mockups.
+The screenshots below were captured from the deployed production URL on 7 December 2026 and reflect the current public landing and sign-in experience. They are checked-in repository assets, not mockups.
 
 | Public landing page | Sign-in page |
 | --- | --- |
