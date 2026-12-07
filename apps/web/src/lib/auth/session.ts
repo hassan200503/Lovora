@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { authSecret } from "./secret";
 
 export const SESSION_COOKIE = "lovora_session";
@@ -25,14 +25,32 @@ export function verifySignature(value: string, signature: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export async function createSession(s: Session) {
-  const token = await new SignJWT({ slug: s.slug, ver: s.version })
+/**
+ * The bearer token from an `Authorization` header, if it looks like a JWT.
+ *
+ * Native apps authenticate with the same JWT the web sets as a cookie; the
+ * header is their transport. A shape check (three base64url segments) keeps
+ * malformed values out of the verifier; `jwtVerify` still decides validity.
+ */
+export function bearerToken(authorization: string | null | undefined): string | null {
+  if (!authorization) return null;
+  const match = /^Bearer\s+([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/i.exec(authorization.trim());
+  return match ? match[1] : null;
+}
+
+/** Signs a session into a token. The web sets it as a cookie; native receives it in a JSON body. */
+export async function issueToken(s: Session): Promise<string> {
+  return new SignJWT({ slug: s.slug, ver: s.version })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(s.personId)
     .setIssuer(ISSUER)
     .setIssuedAt()
     .setExpirationTime(`${MAX_AGE}s`)
     .sign(secret());
+}
+
+export async function createSession(s: Session) {
+  const token = await issueToken(s);
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -43,7 +61,20 @@ export async function createSession(s: Session) {
 }
 
 export async function readSession(): Promise<Session | null> {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  // Cookie first (the web's transport), then the Authorization header (native).
+  // headers() is unavailable in a few render contexts; there, cookie-only is
+  // the correct fallback, not an error.
+  const [cookieToken, authorization] = await Promise.all([
+    Promise.resolve((await cookies()).get(SESSION_COOKIE)?.value ?? null),
+    (async () => {
+      try {
+        return (await headers()).get("authorization");
+      } catch {
+        return null;
+      }
+    })(),
+  ]);
+  const token = cookieToken ?? bearerToken(authorization);
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"], issuer: ISSUER });

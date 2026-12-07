@@ -4,7 +4,7 @@ import { securityHeaders } from "./src/lib/security/headers";
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
-  transpilePackages: ["@lovora/domain", "@lovora/sync-protocol"],
+  transpilePackages: ["@lovora/api-client", "@lovora/domain", "@lovora/sync-protocol"],
   // PGlite ships WASM and data files that must be loaded from node_modules, not bundled;
   // web-push relies on Node's crypto and https modules, so it runs as-is from node_modules too.
   serverExternalPackages: ["@electric-sql/pglite", "web-push"],

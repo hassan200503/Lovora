@@ -1,0 +1,62 @@
+{
+  "expo": {
+    "name": "Lovora",
+    "slug": "lovora",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "lovora",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "icon": "./assets/images/icon.png",
+      "bundleIdentifier": "com.lovora.app",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.lovora.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0b0a0e",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "edgeToEdgeEnabled": true
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0b0a0e",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 128,
+          "dark": {
+            "backgroundColor": "#0b0a0e"
+          }
+        }
+      ],
+      "expo-secure-store",
+      "expo-sqlite",
+      [
+        "expo-notifications",
+        {
+          "color": "#d6b67c"
+        }
+      ],
+      "expo-audio",
+      "expo-video",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Let Lovora share your photos with your person and save theirs to your library.",
+          "savePhotosPermission": "Let Lovora save shared photos to your library."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

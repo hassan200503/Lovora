@@ -2,6 +2,19 @@
 
 Legend: **Yes** = shipped today; **Partial** = exists with a single-couple or incomplete implementation; **No** = missing; **v1** targets are what must be true for the MVP; **Mobile** is the Expo app (E8). Every row has at least one backlog story in `.loop/prd.json`; no row may be dropped without updating this file.
 
+## Mobile phase 0 (shipped — see ADR-007 and docs/MOBILE_PLAN.md)
+
+The Expo app (`apps/mobile`) is now a first-class client of the existing backend through `packages/api-client`; the Supabase coupling for mobile is superseded by ADR-007.
+
+- Row 1: native sign-in and sliding refresh (`POST /api/auth/native`), Keychain/Keystore session, same `sessionVersion` revocation as the web; sign-up/invitations remain web-only (phase 1+ deep links).
+- Rows 4, 5: Together home (`GET/POST /api/home`) ships the journey clock, the daily question with the both-answered reveal and the deterministic verse.
+- Rows 6, 8: chat ships the web protocol end to end — `clientId` idempotent sends with tap-to-retry, delta sync, quotes, reactions, deleted states, read/delivered ticks, typing; media producers are native now (photo picker + voice notes upload through `POST /api/media/attachment`, the web's own prepare/save pipeline and quota), with a durable SQLite outbox for sends the network refused.
+- Row 11: presence via a 45s foreground pulse; no background writes.
+- Row 9: the client methods (`calls.sync/apply/ice`) exist; ringing UI waits on CallKit/ConnectionService, which needs an EAS dev-client build (`react-native-webrtc` + native modules) — the protocol surface is shared and ready.
+- Row 12 (partial): the Together room is native now — shared-clock YouTube stage (official embed), queue (YouTube items), room chat dock, floating reactions, `place: "room"` presence. The room's stage stays YouTube-only for now; uploaded files play in the gallery's viewer, and YouTube discovery (search + shelves) remains a web-side surface.
+- Row 7: voice notes play in the chat bubbles — the waveform fills with playback progress (`expo-audio`); a staged send keeps its static waveform until the upload lands.
+- Row 18 (partial), Row 19 (partial): the shared gallery is native — a keyset-paged grid (All / Photos / Videos / Songs), the shared-gallery summary strip, pull-to-refresh, unseen badge and `place: "gallery"` presence; the viewer plays every shape: photo pager with save-to-device (`expo-media-library` over `expo-file-system`), YouTube embeds, uploaded videos (`expo-video`) and songs (`expo-audio`). Gallery comments render read-only (composing stays on the web); device upload and YouTube discovery arrive with the next increment.
+
 | # | Feature | Target module | Web today | Web v1 target | iOS/Android v1 | Stories | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Sign up / sign in / sign out | apps/web, apps/mobile, packages/api-client | Partial (slug + passcode, seeded accounts) | Yes: email OTP/magic link, Apple, Google, sign out everywhere | Yes + secure session | E1-003, E1-004, E1-007 | No recovery or self-signup today. |
