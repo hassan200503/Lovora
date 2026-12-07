@@ -101,6 +101,12 @@ export const people = pgTable(
      * without a session table lookup on every request.
      */
     sessionVersion: integer("session_version").notNull().default(0),
+    /**
+     * Set when this person asks to delete their account. Personal details are
+     * scrubbed immediately by the deletion action; the purge cron hard-deletes
+     * the remaining rows once every member is gone and the grace period ends.
+     */
+    deletionRequestedAt: timestamp("deletion_requested_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -232,6 +238,9 @@ export const invitations = pgTable(
     acceptedBy: uuid("accepted_by").references(() => people.id, { onDelete: "set null" }),
     acceptedAt: timestamp("accepted_at", { withTimezone: true }),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    /** Set once the day-6 expiry notice has actually been delivered — the
+     *  notice is level-triggered, so this makes "once per link" structural. */
+    notifiedAt: timestamp("notified_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -349,6 +358,23 @@ export const auditLog = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("audit_log_target").on(t.targetType, t.targetId, t.createdAt)],
+);
+
+/**
+ * First-party funnel events for the numbers real rows can't answer —
+ * anonymous landing views, intent clicks, install interest. Tiny by design;
+ * see lib/metrics/track.ts.
+ */
+export const events = pgTable(
+  "events",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    name: text("name").notNull(),
+    personId: uuid("person_id").references(() => people.id, { onDelete: "set null" }),
+    meta: jsonb("meta").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: createdAt(),
+  },
+  (t) => [index("events_name_created").on(t.name, t.createdAt)],
 );
 
 // ─── Interests, skills, preferences ───────────────────────────────────────
@@ -615,6 +641,8 @@ export const photos = pgTable(
     uploadedBy: uuid("uploaded_by").notNull().references(() => people.id),
     mime: text("mime").notNull(),
     bytes: text("bytes").notNull(), // base64: portable across PGlite and node-postgres
+    path: text("path"), // object-storage path when the photo lives outside the DB
+    sizeBytes: integer("size_bytes"), // decoded byte size; null on legacy base64 rows
     width: integer("width"),
     height: integer("height"),
     caption: text("caption"),
@@ -952,6 +980,29 @@ export const pushSubscriptions = pgTable(
     lastSuccessAt: timestamp("last_success_at", { withTimezone: true }),
   },
   (t) => [uniqueIndex("push_endpoint").on(t.endpoint), index("push_person").on(t.personId)],
+);
+
+/**
+ * Native push devices (iOS/Android), registered by the signed-in person and
+ * reached through Expo's push service. Person-scoped exactly like a web-push
+ * subscription: the row belongs to whoever registered it, and `pushTo` fans
+ * out to both kinds of device.
+ */
+export const pushDevices = pgTable(
+  "push_devices",
+  {
+    id: id(),
+    personId: uuid("person_id").notNull().references(() => people.id, { onDelete: "cascade" }),
+    platform: text("platform").$type<"ios" | "android">().notNull(),
+    /** The Expo push token, unique per device install. */
+    expoToken: text("expo_token").notNull(),
+    appVersion: text("app_version"),
+    deviceName: text("device_name"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    lastSuccessAt: timestamp("last_success_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("push_device_token").on(t.expoToken), index("push_device_person").on(t.personId)],
 );
 
 /** Small shared settings every server instance should agree on (e.g. the media signing delegation). */

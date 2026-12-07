@@ -1035,6 +1035,9 @@ function Footer() {
               <li>
                 <Link href="/recover">Recover an account</Link>
               </li>
+              <li>
+                <Link href="/couples">For couples</Link>
+              </li>
             </ul>
             <a href="#top" className="lp-text-link mt-6">
               Back to the top <IconArrowUpRight size={13} />

@@ -140,7 +140,7 @@ Supabase Realtime official limits (verified 2026-11-15): Free 200 connections / 
 
 1. Client requests an upload reservation (couple, filename, MIME, size).
 2. Server validates quota/entitlement, sniffs MIME, reserves bytes and returns a Storage resumable (TUS) endpoint plus path.
-3. Upload goes directly to Storage; a finalize action verifies object metadata, strips EXIF, generates thumbnails, scans for prohibited content and marks the row visible.
+3. Upload goes directly to Storage; a finalize action verifies object metadata, strips EXIF (planned; images are re-encoded client-side today), generates thumbnails, scans for prohibited content and marks the row visible.
 4. Playback uses short-lived signed URLs (or signed CDN URLs); deletes remove the row, object and cached derivatives.
 
 Limits: quotas from `entitlements`; v1 starts conservative (E6-003) instead of today's per-file-only 25/30/150 MB. Legacy Blob and base64 `photos` migrate with checksums (E6-007, E2-007).

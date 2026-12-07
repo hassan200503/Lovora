@@ -1,12 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { contentSecurityPolicy, newNonce, securityHeaders, summarizeCspReport } from "./headers";
 
 describe("security headers", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("adds HSTS only in production and never emits wildcard CORS", () => {
     const dev = securityHeaders(false);
     const prod = securityHeaders(true);
     expect(dev["Strict-Transport-Security"]).toBeUndefined();
-    expect(prod["Strict-Transport-Security"]).toBe("max-age=63072000");
+    expect(prod["Strict-Transport-Security"]).toBe("max-age=63072000; includeSubDomains");
     expect(prod["X-Frame-Options"]).toBe("DENY");
     expect(prod["X-Content-Type-Options"]).toBe("nosniff");
     expect(Object.keys(prod).some((key) => key.toLowerCase().startsWith("access-control-"))).toBe(false);
@@ -37,6 +41,32 @@ describe("security headers", () => {
     const connect = contentSecurityPolicy("n", { dev: false }).match(/connect-src[^;]*/)?.[0];
     expect(connect).toContain("https://vercel.com");
     expect(connect).toContain("https://*.blob.vercel-storage.com");
+  });
+
+  it("keeps Sentry origins out of connect-src while telemetry is off", () => {
+    vi.stubEnv("SENTRY_DSN", "");
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "");
+    const connect = contentSecurityPolicy("n", { dev: false }).match(/connect-src[^;]*/)?.[0];
+    expect(connect).not.toContain("sentry");
+  });
+
+  it("allows the configured Sentry ingest host to receive envelopes", () => {
+    vi.stubEnv("SENTRY_DSN", "https://examplePublicKey@o123456.ingest.sentry.io/7654321");
+    const connect = contentSecurityPolicy("n", { dev: false }).match(/connect-src[^;]*/)?.[0];
+    expect(connect).toContain("https://o123456.ingest.sentry.io");
+  });
+
+  it("accepts regional hosts and the client-side DSN spelling", () => {
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "https://examplePublicKey@o123456.ingest.de.sentry.io/7654321");
+    const connect = contentSecurityPolicy("n", { dev: false }).match(/connect-src[^;]*/)?.[0];
+    expect(connect).toContain("https://o123456.ingest.de.sentry.io");
+  });
+
+  it("ignores malformed or plain-http Sentry DSNs", () => {
+    vi.stubEnv("SENTRY_DSN", "http://key@localhost:9000/1");
+    expect(contentSecurityPolicy("n", { dev: false }).match(/connect-src[^;]*/)?.[0]).not.toContain("localhost");
+    vi.stubEnv("SENTRY_DSN", "not-a-url");
+    expect(contentSecurityPolicy("n", { dev: false }).match(/connect-src[^;]*/)?.[0]).not.toContain("not-a-url");
   });
 
   it("reports only the directive and masked blocked origin", () => {

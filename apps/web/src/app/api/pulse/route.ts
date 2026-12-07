@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, ne } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, ne, sql } from "drizzle-orm";
 import { NextResponse, type NextRequest } from "next/server";
 import { getCtx } from "@/lib/context";
 import { getDb } from "@/lib/db/client";
@@ -6,22 +6,10 @@ import { media, presence, roomEvents, roomState } from "@/lib/db/schema";
 import { unseenCount } from "@/lib/media/queries";
 import { markDelivered, unreadSummary } from "@/lib/chat/server";
 import { currentCall } from "@/lib/calls/server";
-import type { CallView } from "@/lib/calls/types";
 import { withSchema } from "@/lib/db/client";
+import type { PulseResponse } from "@lovora/api-client/wire";
 
 const PLACES = new Set(["site", "room", "gallery", "chat", "away"]);
-
-export type PulseResponse = {
-  serverNow: string;
-  partners: { slug: string; online: boolean; lastSeenAt: string | null; place: string | null }[];
-  unseenGallery: number;
-  room: { playing: boolean; title: string | null; bySlug: string | null; updatedAt: string } | null;
-  events: { id: number; kind: string; body: string; slug: string }[];
-  lastEventId: number;
-  chat: { unread: number; latest: { id: number; slug: string; body: string } | null };
-  /** A call I'm part of that is ringing or connected. */
-  call: CallView | null;
-};
 
 const ONLINE_MS = 70_000;
 
@@ -44,7 +32,16 @@ export async function POST(req: NextRequest) {
   await db
     .insert(presence)
     .values({ personId: ctx.me.id, lastSeenAt: now, place })
-    .onConflictDoUpdate({ target: presence.personId, set: { lastSeenAt: now, place } });
+    // A visible tab beats every 2-15s; rewriting the row each beat is pure
+    // churn. Write only when the row is too stale to still read as online
+    // (ONLINE_MS is 70s) or the place changed — leave beacons always land.
+    .onConflictDoUpdate({
+      target: presence.personId,
+      set: { lastSeenAt: now, place },
+      setWhere: body.leave
+        ? undefined
+        : sql`${presence.lastSeenAt} < ${new Date(now.getTime() - 40_000)} or ${presence.place} is distinct from excluded.place`,
+    });
   if (body.leave) return new NextResponse(null, { status: 204 });
 
   const partnerIds = ctx.partners.map((p) => p.id);
@@ -85,7 +82,10 @@ export async function POST(req: NextRequest) {
     unseenGallery: unseen,
     room: room ? { playing: room.playing, title: room.title ?? room.mediaTitle, bySlug: slugOf(room.updatedBy), updatedAt: room.updatedAt.toISOString() } : null,
     events: events.map((e) => ({ id: e.id, kind: e.kind, body: e.body, slug: slugOf(e.personId) ?? "" })),
-    lastEventId: Math.max(latest?.id ?? 0, ...events.map((e) => e.id)),
+    // Overflow: with more matching events than the limit, hold the cursor at
+    // the last delivered event so the rest arrive next beat instead of being
+    // skipped; closing the gap costs one indexed range re-scan.
+    lastEventId: (events.length === 10 ? events.at(-1)?.id : undefined) ?? Math.max(latest?.id ?? 0, ...events.map((e) => e.id)),
     chat,
     call,
   };

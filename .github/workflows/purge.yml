@@ -1,0 +1,28 @@
+# Hard-deletes worlds whose every member deleted their account more than 30
+# days ago, by calling /api/cron/purge once a day. The route re-checks the
+# grace period, so a missed day only delays the purge.
+#
+# Secret needed: CRON_SECRET (the same value set in Vercel).
+name: Purge deleted accounts
+
+on:
+  schedule:
+    - cron: "3 3 * * *" # daily, 03:03 UTC — off the top of the hour
+  workflow_dispatch: {}
+
+concurrency:
+  group: purge
+  cancel-in-progress: false
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the purge endpoint
+        run: |
+          code=$(curl -sS -o /tmp/purge.json -w "%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.APP_URL }}/api/cron/purge")
+          cat /tmp/purge.json
+          test "$code" = 200

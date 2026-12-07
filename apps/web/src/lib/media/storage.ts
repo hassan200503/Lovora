@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { mkdir, rm, stat } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { sql } from "drizzle-orm";
 
@@ -168,4 +168,42 @@ export async function remove(paths: (string | null | undefined)[]): Promise<void
 
 export async function ensureLocalDir(p: string) {
   await mkdir(path.dirname(path.join(LOCAL_ROOT, p)), { recursive: true });
+}
+
+/**
+ * Server-side write for small objects (photos). Large media never goes
+ * through here — browsers upload those straight to Blob via upload tickets.
+ */
+export async function putObject(p: string, body: Buffer, contentType: string): Promise<void> {
+  const mode = storageMode();
+  if (mode === "blob") {
+    const { put } = await import("@vercel/blob");
+    await put(p, body, { contentType, access: "private", addRandomSuffix: false });
+    return;
+  }
+  if (mode === "local") {
+    await ensureLocalDir(p);
+    await writeFile(path.join(LOCAL_ROOT, p), body);
+    return;
+  }
+  throw new Error("Object storage is not configured");
+}
+
+/**
+ * Server-side read for small objects. The export budget decides when to use
+ * it — never for on-demand page loads, which go through signed URLs instead.
+ */
+export async function readObject(p: string): Promise<Buffer | null> {
+  const mode = storageMode();
+  if (mode === "blob") {
+    const url = await viewUrl(p).catch(() => null);
+    if (!url) return null;
+    const res = await fetch(url).catch(() => null);
+    if (!res || !res.ok) return null;
+    return Buffer.from(await res.arrayBuffer());
+  }
+  if (mode === "local") {
+    return readFile(path.join(LOCAL_ROOT, p)).catch(() => null);
+  }
+  return null;
 }

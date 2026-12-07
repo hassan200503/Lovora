@@ -1,0 +1,29 @@
+# Habit loop: sends the daily-question nudge at each person's local 20:00 and
+# the ritual nudge at their local 12:00, by calling /api/cron/reminders every
+# hour. The route checks each person's timezone, so one hourly call covers the
+# whole day across timezones.
+#
+# Secrets needed: CRON_SECRET and APP_URL (same values as in Vercel).
+name: Habit reminders
+
+on:
+  schedule:
+    - cron: "41 * * * *" # hourly, off the top of the hour
+  workflow_dispatch: {}
+
+concurrency:
+  group: reminders
+  cancel-in-progress: false
+
+jobs:
+  reminders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the reminders endpoint
+        run: |
+          code=$(curl -sS -o /tmp/reminders.json -w "%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.APP_URL }}/api/cron/reminders")
+          cat /tmp/reminders.json
+          test "$code" = 200

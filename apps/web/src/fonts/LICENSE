@@ -1,0 +1,15 @@
+These font files (inter-latin.woff2, fraunces-latin.woff2, cormorant-latin.woff2,
+cormorant-latin-italic.woff2, jetbrains-latin.woff2) are subset copies of the
+Google Fonts releases of Inter, Fraunces, Cormorant Garamond and JetBrains Mono.
+
+All four families are licensed under the SIL Open Font License, Version 1.1:
+https://openfontlicense.org
+
+The license text is available at
+https://github.com/google/fonts/blob/main/ofl/fraunces/OFL.txt
+and is identical for each family listed above. The fonts are copyright their
+respective authors (The Inter Project Authors, The Fraunces Project Authors,
+The Cormorant Project Authors, The JetBrains Mono Project Authors).
+
+The latin subsets retain the license obligations: the fonts may be bundled,
+embedded and redistributed; they may not be sold by themselves.

@@ -8,6 +8,7 @@ import { getDb, withSchema } from "@/lib/db/client";
 import { researchMessages, researchThreads, sharedLearning, type ResearchSource } from "@/lib/db/schema";
 import { QuotaExceededError } from "@/lib/entitlements/core";
 import { recordAi, reserveAi } from "@/lib/entitlements/server";
+import { consumeRate } from "@/lib/security/rate-limit";
 import type { AiUsage } from "@/lib/entitlements/types";
 import { personTopics } from "@/lib/trends/query";
 import { TOPICS } from "@/lib/trends/topics";
@@ -198,23 +199,13 @@ export const askSchema = z.object({
   mode: z.enum(["research", "learn", "explain"]).default("research"),
 });
 
-const recent = new Map<string, number[]>();
-/** A gentle brake so a stuck button can't burn the whole free quota. */
-function allowed(personId: string): boolean {
-  const now = Date.now();
-  const list = (recent.get(personId) ?? []).filter((t) => now - t < 10 * 60_000);
-  if (list.length >= 30) return false;
-  list.push(now);
-  recent.set(personId, list);
-  return true;
-}
 
 /**
  * Answers a question as a stream of events: the thread, progress, the studies
  * found, the answer as it's written, and finally the saved message.
  */
 export async function* ask(ctx: Ctx, input: z.infer<typeof askSchema>): AsyncGenerator<StreamEvent> {
-  if (!allowed(ctx.me.id)) {
+  if (!(await consumeRate("research-ask", ctx.me.id, 30, 10 * 60_000)).ok) {
     yield { t: "error", message: "That's a lot of questions in a few minutes. Take a breath and try again shortly." };
     return;
   }

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/lib/db/client";
 import { knowledgeEntries, memories, photos, savedDiscoveries, sharedLearning, trends } from "@/lib/db/schema";
+import { remove } from "@/lib/media/storage";
 import { requireCtx } from "@/lib/context";
 import { STORY_KIND_VALUES, storyKindMeta, type StoryKind } from "@/lib/story/kinds";
 import { type ActionState, firstError, formObject, isoDate, optText, optUrl, reqText, today } from "./util";
@@ -145,7 +146,12 @@ export async function deleteMemory(id: string) {
   const [gone] = await db.delete(memories).where(and(eq(memories.id, id), eq(memories.coupleId, ctx.relationship.id))).returning();
   // An uploaded photo belongs to its memory; remove it too so storage doesn't fill with orphans.
   const photoId = gone?.photoUrl?.match(/^\/api\/photos\/([0-9a-f-]{36})$/i)?.[1];
-  if (photoId) await db.delete(photos).where(and(eq(photos.id, photoId), eq(photos.coupleId, ctx.relationship.id)));
+  if (photoId) {
+    const [row] = await db.select({ path: photos.path }).from(photos).where(and(eq(photos.id, photoId), eq(photos.coupleId, ctx.relationship.id)));
+    await db.delete(photos).where(and(eq(photos.id, photoId), eq(photos.coupleId, ctx.relationship.id)));
+    // Storage-backed photos keep their bytes in object storage; the row alone no longer holds them.
+    if (row?.path) await remove([row.path]).catch(() => undefined);
+  }
   revalidatePath("/story");
 }
 

@@ -48,7 +48,7 @@ async function storageUsed(db: EntitlementDb, coupleId: string): Promise<number>
       .from(schema.media)
       .where(eq(schema.media.coupleId, coupleId)),
     db
-      .select({ total: sql<string>`coalesce(sum(octet_length(${schema.photos.bytes})), 0)` })
+      .select({ total: sql<string>`coalesce(sum(coalesce(${schema.photos.sizeBytes}, octet_length(${schema.photos.bytes}))), 0)` })
       .from(schema.photos)
       .where(eq(schema.photos.coupleId, coupleId)),
   ]);

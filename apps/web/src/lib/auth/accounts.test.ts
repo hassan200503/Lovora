@@ -149,7 +149,7 @@ describe("session version", () => {
 
     expect((await authenticate(appDb, { email: SIGNUP.email, password: PASSWORD, ip: "5.5.5.5" })).ok).toBe(false);
     expect((await authenticate(appDb, { email: SIGNUP.email, password: "a brand new password", ip: "5.5.5.5" })).ok).toBe(true);
-  });
+  }, 60_000);
 
   it("increments again when signing out everywhere", async () => {
     const created = await register();

@@ -1,6 +1,12 @@
 "use client";
 
-export default function ErrorPage({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+import { useEffect } from "react";
+import { reportClientError } from "@/components/report-client-error";
+
+export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => {
+    reportClientError(error, error.digest ? { digest: error.digest } : {});
+  }, [error]);
   return (
     <div data-world="us" className="mx-auto grid min-h-[60dvh] max-w-md place-items-center px-4 text-center">
       <div>

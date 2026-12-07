@@ -5,6 +5,14 @@ import { createSession } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
+/** Only same-origin absolute paths; anything else falls back to home. */
+function safeNext(value: string | null): string {
+  // Control characters are stripped first: WHATWG URL parsing ignores tabs
+  // and newlines, so "/\t/evil.com" would otherwise survive these checks and
+  // parse as a protocol-relative redirect off-site.
+  const clean = value?.replace(/[\u0000-\u001f\u007f]/g, "") ?? "";
+  return clean.startsWith("/") && !clean.startsWith("//") ? clean : "/";
+}
 /** Turns the post-signup ticket into a session once the recovery code is saved. */
 export async function GET(request: Request) {
   const jar = await cookies();
@@ -17,5 +25,6 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/login", request.url), { headers: { "cache-control": "no-store" } });
   }
   await createSession({ personId, slug, version });
-  return NextResponse.redirect(new URL("/", request.url), { headers: { "cache-control": "no-store" } });
+  const next = safeNext(new URL(request.url).searchParams.get("next"));
+  return NextResponse.redirect(new URL(next, request.url), { headers: { "cache-control": "no-store" } });
 }

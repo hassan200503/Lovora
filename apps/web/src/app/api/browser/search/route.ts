@@ -3,6 +3,7 @@ import { getCtx } from "@/lib/context";
 import { searchTrends } from "@/lib/trends/query";
 import { queryAsUrl, searchableQuery, searchEngines, toLovoraItem, webAnswer } from "@/lib/browser/search";
 import type { BrowserSearchResult } from "@/lib/browser/types";
+import { consumeRate } from "@/lib/security/rate-limit";
 
 export const maxDuration = 30;
 
@@ -20,6 +21,11 @@ export async function GET(req: NextRequest) {
   if (url) {
     const result: BrowserSearchResult = { query: q, url, lovora: [], abstract: null, related: [], wikipedia: [], engines: searchEngines(q), notice: null };
     return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
+  }
+  const brake = await consumeRate("browser-search", ctx.relationship.id, 30, 5 * 60_000);
+  if (!brake.ok) {
+    const result: BrowserSearchResult = { query: q, url: null, lovora: [], abstract: null, related: [], wikipedia: [], engines: searchEngines(q), notice: "Search is catching its breath — try again in a minute." };
+    return NextResponse.json(result, { status: 429, headers: { "Cache-Control": "private, no-store", "Retry-After": String(brake.retryAfterSeconds) } });
   }
   const [lovora, web] = await Promise.allSettled([
     searchTrends(ctx.members, { query: q, personId: ctx.me.id, limit: 12 }),

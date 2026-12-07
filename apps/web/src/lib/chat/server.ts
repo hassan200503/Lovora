@@ -128,11 +128,17 @@ export function syncChat(ctx: Ctx, opts: { since?: string | null; before?: numbe
         .select()
         .from(messages)
         .where(and(rel, gt(messages.updatedAt, new Date(sinceMs - OVERLAP_MS))))
-        .orderBy(messages.id)
+        .orderBy(messages.updatedAt, messages.id)
         .limit(500);
       const hidden = rows.filter((r) => r.hiddenFor.includes(ctx.me.id));
       const [list, partner, readUpTo] = await Promise.all([toMessages(ctx, rows.filter((r) => !r.hiddenFor.includes(ctx.me.id))), partnerState(ctx, now), myReadUpTo(ctx)]);
-      return { serverNow: now.toISOString(), messages: list, removed: hidden.map((r) => r.id), partner, myReadUpTo: readUpTo };
+      // Delta cap: with more than 500 changes in one window, continuing from
+      // `now` would silently drop everything past the cap. Continue from the
+      // batch boundary (minus the overlap) instead; re-delivered rows dedupe
+      // by id on the client, and single-row updates keep timestamps distinct,
+      // so the cursor always makes progress.
+      const cursor = rows.length === 500 ? rows[rows.length - 1]!.updatedAt.getTime() - OVERLAP_MS : now.getTime();
+      return { serverNow: new Date(cursor).toISOString(), messages: list, removed: hidden.map((r) => r.id), partner, myReadUpTo: readUpTo };
     }
 
     const rows = await db

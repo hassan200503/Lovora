@@ -2,6 +2,8 @@ import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { requireCtx } from "@/lib/context";
 import { getDb } from "@/lib/db/client";
+import { pendingInvitation } from "@/lib/auth/invite";
+import { joinerFirstSteps } from "@/lib/together/first-steps";
 import { preferences } from "@/lib/db/schema";
 import { personTopics } from "@/lib/trends/query";
 import { SOURCES } from "@/lib/trends/sources";
@@ -12,6 +14,7 @@ import { AvatarPicker } from "@/components/avatar-picker";
 import { AlertsSetting } from "@/components/push";
 import { storageMode } from "@/lib/media/storage";
 import { logout } from "@/lib/actions/auth";
+import { requestAccountDeletion } from "@/lib/actions/privacy";
 import { AiKeySetting, RelaySetting } from "@/components/settings/secrets";
 import { describeSecret, geminiSecret, SECRET_RELAY } from "@/lib/settings";
 import { relaySource } from "@/lib/calls/ice";
@@ -57,7 +60,17 @@ export default async function SettingsPage() {
   const ctx = await requireCtx();
   const me = ctx.me;
   const db = await getDb();
-  const [pref] = await db.select().from(preferences).where(eq(preferences.personId, me.id));
+  const [[pref], pending, steps] = await Promise.all([
+    db.select().from(preferences).where(eq(preferences.personId, me.id)),
+    pendingInvitation(db, ctx.relationship.id),
+    joinerFirstSteps(db, ctx.relationship.id, me.id),
+  ]);
+  const pendingExpiresAt = pending?.expiresAt.toISOString() ?? null;
+  const openSteps = [
+    !steps.hello && "say hello",
+    !steps.question && "answer today's question",
+    !steps.reminders && "turn on reminders",
+  ].filter((s): s is string => Boolean(s));
   const topics = await personTopics(me.id);
   const followed = SOURCES.filter((s) => topics.includes(s.topic));
   const categories = topics.flatMap((t) => [...TOPICS[t].categories.map((c) => c.name), TOPICS[t].fallbackCategory]);
@@ -101,12 +114,23 @@ export default async function SettingsPage() {
             ))}
           </nav>
           <div className="min-w-0">
+            {ctx.partner && openSteps.length > 0 && (
+              <section className="card mb-6 p-5 sm:p-6" aria-labelledby="first-steps-title">
+                <h2 id="first-steps-title" className="type-section-title">Your first steps</h2>
+                <p className="mt-2 max-w-xl text-sm text-muted">
+                  {openSteps.join(" · ")} — each one counts only when you do it yourself.
+                </p>
+                <Link href="/welcome/joined" className="btn mt-4">
+                  Open your checklist
+                </Link>
+              </section>
+            )}
             {ctx.partners.length === 0 && (
               <section id="invite" className="card card-glow mb-6 scroll-mt-24 p-5 sm:p-6">
                 <p className="eyebrow">One more step</p>
                 <h2 className="type-section-title mt-1.5">Invite your partner</h2>
                 <p className="mt-2 max-w-xl text-sm text-muted">Make a private link for your partner. It works once, expires after 7 days, and is replaced whenever you make a new one.</p>
-                <InvitePartner />
+                <InvitePartner worldName={ctx.relationship.name} pendingExpiresAt={pendingExpiresAt} />
               </section>
             )}
             <section id="plan" className="card mb-6 scroll-mt-24 p-5 sm:p-6">
@@ -338,6 +362,31 @@ export default async function SettingsPage() {
                 <p className="text-sm font-semibold">Sign out everywhere else</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted">Use this if you left a device signed in. This phone or computer stays signed in; every other session ends now.</p>
                 <ActionForm action={signOutEverywhere} submit="Sign out other devices" resetOnSuccess={false} className="mt-3" />
+              </div>
+              <div className="mt-5 border-t border-line/70 pt-4">
+                <p className="text-sm font-semibold">Your data</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted">
+                  Download a copy of everything you two created — journal, messages, photos, rituals, research. Large worlds take a moment to prepare.
+                </p>
+                <a href="/api/export" className="btn-soft mt-3 inline-flex" download>
+                  Download our data (.json)
+                </a>
+                <div className="mt-5 border-t border-line/70 pt-4">
+                  <p className="text-sm font-semibold">Delete my account</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted">
+                    Removes your personal details right away and signs you out. What you shared stays with your partner; once you have both deleted, the whole world is erased 30 days later.
+                  </p>
+                  <ActionForm action={requestAccountDeletion} submit="Delete my account" resetOnSuccess={false} className="mt-3 space-y-3">
+                    <Field label="Type DELETE to confirm" name="confirm">
+                      <input id="confirm" name="confirm" autoComplete="off" placeholder="DELETE" className="field" />
+                    </Field>
+                    {me.passwordSet && (
+                      <Field label="Your password" name="password">
+                        <PasswordInput id="delete-password" name="password" autoComplete="current-password" />
+                      </Field>
+                    )}
+                  </ActionForm>
+                </div>
               </div>
             </section>
 

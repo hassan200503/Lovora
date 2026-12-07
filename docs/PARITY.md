@@ -2,6 +2,19 @@
 
 Legend: **Yes** = shipped today; **Partial** = exists with a single-couple or incomplete implementation; **No** = missing; **v1** targets are what must be true for the MVP; **Mobile** is the Expo app (E8). Every row has at least one backlog story in `.loop/prd.json`; no row may be dropped without updating this file.
 
+## Mobile phase 0 (shipped — see ADR-007 and docs/MOBILE_PLAN.md)
+
+The Expo app (`apps/mobile`) is now a first-class client of the existing backend through `packages/api-client`; the Supabase coupling for mobile is superseded by ADR-007.
+
+- Row 1: native sign-in and sliding refresh (`POST /api/auth/native`), Keychain/Keystore session, same `sessionVersion` revocation as the web; sign-up/invitations remain web-only (phase 1+ deep links).
+- Rows 4, 5: Together home (`GET/POST /api/home`) ships the journey clock, the daily question with the both-answered reveal and the deterministic verse.
+- Rows 6, 8: chat ships the web protocol end to end — `clientId` idempotent sends with tap-to-retry, delta sync, quotes, reactions, deleted states, read/delivered ticks, typing; media producers are native now (photo picker + voice notes upload through `POST /api/media/attachment`, the web's own prepare/save pipeline and quota), with a durable SQLite outbox for sends the network refused.
+- Row 11: presence via a 45s foreground pulse; no background writes.
+- Row 9: the client methods (`calls.sync/apply/ice`) exist; ringing UI waits on CallKit/ConnectionService, which needs an EAS dev-client build (`react-native-webrtc` + native modules) — the protocol surface is shared and ready.
+- Row 12 (partial): the Together room is native now — shared-clock YouTube stage (official embed), queue (YouTube items), room chat dock, floating reactions, `place: "room"` presence. The room's stage stays YouTube-only for now; uploaded files play in the gallery's viewer, and YouTube discovery (search + shelves) remains a web-side surface.
+- Row 7: voice notes play in the chat bubbles — the waveform fills with playback progress (`expo-audio`); a staged send keeps its static waveform until the upload lands.
+- Row 18 (partial), Row 19 (partial): the shared gallery is native — a keyset-paged grid (All / Photos / Videos / Songs), the shared-gallery summary strip, pull-to-refresh, unseen badge and `place: "gallery"` presence; the viewer plays every shape: photo pager with save-to-device (`expo-media-library` over `expo-file-system`), YouTube embeds, uploaded videos (`expo-video`) and songs (`expo-audio`). Gallery comments render read-only (composing stays on the web); device upload and YouTube discovery arrive with the next increment.
+
 | # | Feature | Target module | Web today | Web v1 target | iOS/Android v1 | Stories | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Sign up / sign in / sign out | apps/web, apps/mobile, packages/api-client | Partial (slug + passcode, seeded accounts) | Yes: email OTP/magic link, Apple, Google, sign out everywhere | Yes + secure session | E1-003, E1-004, E1-007 | No recovery or self-signup today. |
@@ -44,6 +57,8 @@ Legend: **Yes** = shipped today; **Partial** = exists with a single-couple or in
 | 38 | Per-couple theming & identity | packages/ui-tokens | Partial (neutral palettes and per-person colour choice) | Yes: world names/colours from settings; no names in global metadata | Yes | E1-013, E10-004 | Removes founding-couple identity from shared UI. |
 | 39 | Shared rituals — daily/weekly rhythm, forgiving streak, 12-week grid | apps/web, apps/mobile | Yes (couple-scoped board, couple-time-zone day, optimistic taps with rollback) | Yes: reminders, per-ritual history, export/delete | Yes | E1-017 | Either partner keeping a ritual keeps it for both; an open day never reads as a break. |
 | 40 | Lovora browser — start page, omnibox, AI/Lens/voice, Shorts | apps/web | Yes: one start page over the existing feed, Chrome-style omnibox (Lovora suggestions, web abstract/Wikipedia/links, address detection, AI mode, voice input, photo scan), Football/News/topic tabs, saved, and a TikTok-style Shorts stage using only official TikTok/YouTube players | Yes: couple-scoped suggestions/search, sourced AI answers, private likes/comments, graceful no-key/offline states | Yes (read/share first) | E7-001, E7-003, E7-006 | No arbitrary page proxying: addresses open in a new tab. Photo scans are re-encoded in the page and never stored. Shorts streams from the platforms; likes, saves and comments are couple-private. |
+
+| 41 | Trust contract — export, deletion, age gate, legal pages | apps/web | Yes: JSON data export with monthly entitlement + audit entry, account deletion with re-auth, immediate PII scrub and 30-day purge cron, 18+ attestation recorded in consents, public /terms and /privacy, honest EXIF copy | Yes: durable DB-backed rate limits on expensive endpoints; purge job wired to CRON_SECRET | Yes | E1-009, E6-006 | Counsel review of legal text still required (H8/H12). |
 
 ## Explicitly out of scope for v1
 

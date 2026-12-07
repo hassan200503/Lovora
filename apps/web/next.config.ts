@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import { securityHeaders } from "./src/lib/security/headers";
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
-  transpilePackages: ["@lovora/domain", "@lovora/sync-protocol"],
+  transpilePackages: ["@lovora/api-client", "@lovora/domain", "@lovora/sync-protocol"],
   // PGlite ships WASM and data files that must be loaded from node_modules, not bundled;
   // web-push relies on Node's crypto and https modules, so it runs as-is from node_modules too.
   serverExternalPackages: ["@electric-sql/pglite", "web-push"],
@@ -23,4 +24,22 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Source-map upload and release injection run only when CI/CD provides Sentry
+// project credentials (the same commit therefore ships differently
+// instrumented artifacts with and without them); local and telemetry-free
+// deploys keep the plain config. An upload failure must degrade to
+// un-symbolicated traces, never fail the deploy.
+const sentryBuildOptions =
+  process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT
+    ? {
+        org: process.env.SENTRY_ORG,
+        project: process.env.SENTRY_PROJECT,
+        authToken: process.env.SENTRY_AUTH_TOKEN,
+        silent: true,
+        errorHandler: (error: Error) => console.warn("[sentry]", error.message),
+        bundleSizeOptimizations: { excludeDebugStatements: true },
+        widenClientFileUpload: true,
+      }
+    : null;
+
+export default sentryBuildOptions ? withSentryConfig(nextConfig, sentryBuildOptions) : nextConfig;

@@ -1,49 +1,39 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { and, count, eq } from "drizzle-orm";
-import { BRAND, THEME_OPTIONS, coerceTheme } from "@lovora/domain";
+import { BRAND, THEME_OPTIONS } from "@lovora/domain";
 import { getCtx } from "@/lib/context";
 import { getDb } from "@/lib/db/client";
-import { coupleMembers, couples, people } from "@/lib/db/schema";
-import { findInvitation } from "@/lib/auth/invite";
 import { joinWorld } from "@/lib/actions/onboarding";
+import { lookupInviteCard } from "@/lib/join/invite-card";
 import { TOPICS, TOPIC_KEYS } from "@/lib/trends/topics";
 import { Field, RecoveryForm } from "@/components/ui/forms";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Starfield } from "@/components/home/sky";
 import { IconArrowRight, Monogram } from "@/components/icons";
 
-export const metadata = { title: "Join" };
-
-type Invite = {
-  relationshipName: string;
-  hostName: string;
-  hostTheme: string;
-  full: boolean;
-};
-
-async function lookup(token: string): Promise<Invite | null> {
+/**
+ * The invite link is the one URL a user pastes into a chat app, so its
+ * preview carries the invitation: who invited them and into what. Stays
+ * noindex (the layout default) — token URLs must never be indexed.
+ */
+export async function generateMetadata({ params }: PageProps<"/join/[token]">): Promise<Metadata> {
+  const { token } = await params;
   const db = await getDb();
-  const invite = await findInvitation(db, token);
-  if (!invite) return null;
-  const [couple] = await db.select().from(couples).where(eq(couples.id, invite.coupleId)).limit(1);
-  if (!couple) return null;
-  const active = and(eq(coupleMembers.coupleId, couple.id), eq(coupleMembers.status, "active"));
-  const [{ n }] = await db.select({ n: count() }).from(coupleMembers).where(active);
-  const [host] = await db
-    .select({ displayName: people.displayName, theme: people.theme })
-    .from(coupleMembers)
-    .innerJoin(people, eq(people.id, coupleMembers.personId))
-    .where(active)
-    .limit(1);
-  if (!host) return null;
-  return { relationshipName: couple.name, hostName: host.displayName, hostTheme: coerceTheme(host.theme), full: Number(n) >= 2 };
+  const invite = await lookupInviteCard(db, token).catch(() => null);
+  if (!invite) return { title: "Join" };
+  const daysLeft = Math.max(1, Math.ceil((invite.expiresAt.getTime() - Date.now()) / 86_400_000));
+  return {
+    title: `You're invited to ${invite.relationshipName}`,
+    description: `${invite.hostName} made you a one-time link into your shared world on ${BRAND.name}. It works once and expires in ${daysLeft} day${daysLeft === 1 ? "" : "s"}.`,
+  };
 }
 
 export default async function JoinPage({ params }: PageProps<"/join/[token]">) {
   if (await getCtx()) redirect("/");
   const { token } = await params;
-  const invite = await lookup(token);
+  const db = await getDb();
+  const invite = await lookupInviteCard(db, token);
   const suggested = THEME_OPTIONS.find((t) => t.value !== invite?.hostTheme)?.value ?? "us";
 
   return (
@@ -85,7 +75,7 @@ export default async function JoinPage({ params }: PageProps<"/join/[token]">) {
 
           {invite && !invite.full && (
             <div className="fade-late rounded-[28px] border border-white/10 bg-white/[0.045] p-5 shadow-[0_40px_100px_-40px_rgb(0_0_0/0.8)] backdrop-blur-2xl sm:p-8" style={{ "--d": "200ms" } as React.CSSProperties}>
-              <RecoveryForm action={joinWorld} continueHref="/api/auth/continue" submit={`Join ${invite.relationshipName}`} submitClass="btn-gold" className="space-y-7">
+              <RecoveryForm action={joinWorld} continueHref="/api/auth/continue?next=%2Fwelcome%2Fjoined" continueLabel="I saved it — take me in" submit={`Join ${invite.relationshipName}`} submitClass="btn-gold" className="space-y-7">
                 <input type="hidden" name="token" value={token} />
                 <section className="space-y-4">
                   <p className="eyebrow-lux text-white/50">You</p>
@@ -150,6 +140,23 @@ export default async function JoinPage({ params }: PageProps<"/join/[token]">) {
                       <PasswordInput id="confirm" name="confirm" minLength={10} />
                     </Field>
                   </div>
+                </section>
+                <section className="space-y-3 border-t border-white/10 pt-6">
+                  <p className="eyebrow-lux text-white/50">One promise before you start</p>
+                  <label className="flex items-start gap-2.5 text-xs leading-relaxed text-white/55">
+                    <input type="checkbox" name="ageConfirmed" required className="mt-0.5 size-4 shrink-0 accent-[#e2c794]" />
+                    <span>
+                      I confirm I am 18 or older, and I agree to the{" "}
+                      <Link href="/terms" target="_blank" rel="noopener" className="text-[#e2c794] underline underline-offset-2">
+                        Terms
+                      </Link>{" "}
+                      and{" "}
+                      <Link href="/privacy" target="_blank" rel="noopener" className="text-[#e2c794] underline underline-offset-2">
+                        Privacy Policy
+                      </Link>
+                      .
+                    </span>
+                  </label>
                 </section>
               </RecoveryForm>
             </div>

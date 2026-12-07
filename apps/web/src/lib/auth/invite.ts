@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { invitations } from "@/lib/db/schema";
 
@@ -13,7 +13,7 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-export type Invitation = { id: string; coupleId: string; expiresAt: Date };
+export type Invitation = { id: string; coupleId: string; createdBy: string; expiresAt: Date };
 
 /**
  * Issues a single-use invitation link. Only the hash is stored, so a database
@@ -41,7 +41,7 @@ export async function createInvitation(db: Db, coupleId: string, createdBy: stri
 export async function findInvitation(db: Db, token: string): Promise<Invitation | null> {
   if (!token || token.length > 200) return null;
   const [row] = await db
-    .select({ id: invitations.id, coupleId: invitations.coupleId, expiresAt: invitations.expiresAt })
+    .select({ id: invitations.id, coupleId: invitations.coupleId, createdBy: invitations.createdBy, expiresAt: invitations.expiresAt })
     .from(invitations)
     .where(
       and(
@@ -64,6 +64,24 @@ export async function consumeInvitation(tx: Tx, invitationId: string, personId: 
     .where(and(eq(invitations.id, invitationId), isNull(invitations.acceptedAt), isNull(invitations.revokedAt), gt(invitations.expiresAt, now)))
     .returning({ id: invitations.id });
   return rows.length === 1;
+}
+
+/** The couple's live invitation, if one is waiting: not accepted, not revoked, not expired. */
+export async function pendingInvitation(db: Db, coupleId: string): Promise<{ expiresAt: Date } | null> {
+  const [row] = await db
+    .select({ expiresAt: invitations.expiresAt })
+    .from(invitations)
+    .where(
+      and(
+        eq(invitations.coupleId, coupleId),
+        isNull(invitations.acceptedAt),
+        isNull(invitations.revokedAt),
+        gt(invitations.expiresAt, new Date()),
+      ),
+    )
+    .orderBy(desc(invitations.createdAt))
+    .limit(1);
+  return row ?? null;
 }
 
 export async function revokeInvitations(db: Db, coupleId: string): Promise<void> {
