@@ -381,7 +381,7 @@ export default async function SettingsPage() {
                       <input id="confirm" name="confirm" autoComplete="off" placeholder="DELETE" className="field" />
                     </Field>
                     {me.passwordSet && (
-                      <Field label="Your password" name="password">
+                      <Field label="Your password" name="delete-password">
                         <PasswordInput id="delete-password" name="password" autoComplete="current-password" />
                       </Field>
                     )}
