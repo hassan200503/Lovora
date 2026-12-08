@@ -12,11 +12,11 @@ Lovora brings the parts of a couple's shared life that usually end up in separat
 
 ## Production screenshots
 
-The screenshots below were captured from the deployed production URL on 7 December 2026 and reflect the current public landing and sign-in experience. They are checked-in repository assets, not mockups.
+The screenshots below reflect the current landing and authentication experience, captured from the production build on 7–8 December 2026. They are checked-in repository assets, not mockups.
 
-| Public landing page | Sign-in page |
-| --- | --- |
-| ![Lovora production landing page](docs/screenshots/production-home.png) | ![Lovora production sign-in page](docs/screenshots/production-login.png) |
+| Public landing page | Sign-in | Begin a world |
+| --- | --- | --- |
+| ![Lovora production landing page](docs/screenshots/production-home.png) | ![Lovora production sign-in page](docs/screenshots/production-login.webp) | ![Lovora production sign-up page](docs/screenshots/production-welcome.webp) |
 
 ## Core features
 
