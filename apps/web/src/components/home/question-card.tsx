@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { answerToday } from "@/lib/actions/together";
 import type { DailyQuestion } from "@/lib/together/daily";
 import { Avatar } from "@/components/avatar";
+import { IconLock, IconSparkle } from "@/components/icons";
 import { useMe, useMembers, usePartner } from "@/components/me-context";
 
 /** Today's question, written like a letter: each answer stays sealed until you've both written yours. */
@@ -18,49 +19,101 @@ export function QuestionCard({ q }: { q: DailyQuestion }) {
   }, null);
   const partner = usePartner();
   const partnerFirst = partner?.displayName.split(" ")[0] ?? "They";
+  const status = editing
+    ? q.mine
+      ? "Editing your answer"
+      : "Waiting for your words"
+    : q.mine
+      ? q.theirs.length
+        ? "Both answered"
+        : "Yours is sealed"
+      : "Waiting for your words";
   return (
-    <section className="tile relative overflow-hidden p-6 sm:p-9">
-      <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-[radial-gradient(circle,var(--gold-soft),transparent_70%)]" aria-hidden />
-      <p className="eyebrow-lux relative">Today&apos;s question</p>
-      <h2 className="font-lux relative mt-4 max-w-3xl text-[1.9rem] font-medium leading-[1.12] tracking-tight sm:text-[2.4rem]">{q.question}</h2>
+    <section className="home-question card-glow relative overflow-hidden p-6 sm:p-9">
+      <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-[radial-gradient(circle,var(--gold-soft),transparent_68%)]" aria-hidden />
+      <div className="relative flex items-start justify-between gap-5">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="eyebrow-lux">Today&apos;s question</p>
+            <span className="home-question-state">{status}</span>
+          </div>
+          <h2 className="font-lux mt-4 max-w-3xl text-[1.9rem] font-medium leading-[1.1] tracking-tight sm:text-[2.5rem]">{q.question}</h2>
+        </div>
+        <span className="home-seal" aria-hidden>
+          <IconLock size={17} />
+        </span>
+      </div>
+
       {editing ? (
-        <form action={action} className="relative mt-6">
-          <textarea name="answer" defaultValue={q.mine ?? ""} required maxLength={1500} className="field min-h-28 text-base" placeholder="Write your answer…" aria-label="Your answer" />
+        <form action={action} className="relative mt-7">
+          <div className="home-letter-field">
+            <textarea
+              name="answer"
+              defaultValue={q.mine ?? ""}
+              required
+              maxLength={1500}
+              className="field min-h-32 resize-none border-0 bg-transparent text-base focus:shadow-none"
+              placeholder="Write your answer, knowing only they will read it…"
+              aria-label="Your answer"
+            />
+          </div>
           <div className="mt-4 flex flex-wrap items-center gap-4">
-            <button className="btn" disabled={pending} data-world="us">
-              {pending ? "Sealing…" : q.mine ? "Update my answer" : "Seal my answer"}
+            <button className="btn-gold" disabled={pending}>
+              <IconLock size={15} />
+              {pending ? "Sealing…" : q.mine ? "Reseal my answer" : "Seal my answer"}
             </button>
-            <p className="text-xs text-muted">{q.partnerAnswered ? `${partnerFirst} already answered — yours unlocks theirs.` : "Answers stay sealed until you've both written yours."}</p>
-            {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
+            <p className="max-w-sm text-xs leading-relaxed text-muted">
+              {q.partnerAnswered ? `${partnerFirst} already answered — yours unlocks theirs.` : "Answers stay sealed until you've both written yours."}
+            </p>
+            {state?.error && (
+              <p role="alert" className="text-sm text-danger">
+                {state.error}
+              </p>
+            )}
           </div>
         </form>
       ) : (
-        <div className="relative mt-6 grid gap-4 md:grid-cols-2">
-          <figure className="rounded-2xl border border-line bg-surface-2/60 p-5">
-            <blockquote className="font-lux text-xl leading-snug">“{q.mine}”</blockquote>
-            <figcaption className="mt-3 flex items-center gap-2 text-xs text-muted">
-              <Avatar name={me.displayName} url={me.avatarUrl} theme={me.theme} size={22} /> You
+        <div className="relative mt-7 grid gap-4 md:grid-cols-2">
+          <figure className="home-letter">
+            <blockquote className="font-lux text-[1.35rem] leading-[1.28]">“{q.mine}”</blockquote>
+            <figcaption className="mt-4 flex items-center gap-2.5 text-xs text-muted">
+              <Avatar name={me.displayName} url={me.avatarUrl} theme={me.theme} size={24} /> You
+              <span className="ml-auto inline-flex items-center gap-1 text-[0.6rem] uppercase tracking-[0.18em]">
+                <IconLock size={11} /> Sealed
+              </span>
             </figcaption>
           </figure>
           {q.theirs.map((t) => {
             const m = members.find((x) => x.slug === t.slug);
             return (
-              <figure key={t.slug} data-world={m?.theme} className="rounded-2xl border border-accent/20 bg-accent-soft/50 p-5">
-                <blockquote className="font-lux text-xl leading-snug">“{t.answer}”</blockquote>
-                <figcaption className="mt-3 flex items-center gap-2 text-xs text-muted">
-                  <Avatar name={m?.displayName ?? ""} url={m?.avatarUrl} theme={m?.theme ?? "us"} size={22} /> {m?.displayName.split(" ")[0]}
+              <figure key={t.slug} data-world={m?.theme} className="home-letter home-letter-theirs">
+                <blockquote className="font-lux text-[1.35rem] leading-[1.28]">“{t.answer}”</blockquote>
+                <figcaption className="mt-4 flex items-center gap-2.5 text-xs text-muted">
+                  <Avatar name={m?.displayName ?? ""} url={m?.avatarUrl} theme={m?.theme ?? "us"} size={24} /> {m?.displayName.split(" ")[0]}
+                  <span className="ml-auto inline-flex items-center gap-1 text-[0.6rem] uppercase tracking-[0.18em] text-accent">
+                    <IconSparkle size={11} /> Opened
+                  </span>
                 </figcaption>
               </figure>
             );
           })}
           {!q.theirs.length && (
-            <div className="grid place-items-center rounded-2xl border border-dashed border-line p-5 text-center text-sm text-muted">
-              Waiting for {partnerFirst}… their answer appears here the moment it&apos;s written.
+            <div className="home-letter-waiting">
+              <IconLock size={18} className="text-gold-ink" aria-hidden />
+              <p className="mt-3 text-sm leading-relaxed text-muted">
+                Waiting for {partnerFirst}… their answer appears here the moment it&apos;s written.
+              </p>
             </div>
           )}
-          <button className="justify-self-start text-xs text-muted underline-offset-4 hover:underline" onClick={() => setEditing(true)}>
-            Edit my answer
-          </button>
+          <div className="flex flex-wrap items-center gap-4 md:col-span-2">
+            <button
+              className="inline-flex min-h-10 items-center text-xs font-semibold text-gold-ink underline-offset-4 hover:underline"
+              onClick={() => setEditing(true)}
+            >
+              Edit my answer
+            </button>
+            {!q.theirs.length && <p className="text-xs text-muted">Keep it honest. Keep it yours.</p>}
+          </div>
         </div>
       )}
     </section>
