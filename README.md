@@ -6,6 +6,9 @@
 [![Node.js 24+](https://img.shields.io/badge/node-%3E%3D24-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![pnpm 12.21.0](https://img.shields.io/badge/pnpm-12.21.0-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
 
+
+https://repoclip.io/v/e62bc7eb-5717-4543-93a3-e9d94bb69669?utm_source=copy_link&utm_medium=social
+
 **[Open the production app](https://lovora-app.vercel.app/)** · **[Report an issue](https://github.com/hassan200503/Lovora/issues)** · **[Deployment guide](DEPLOY.md)**
 
 Lovora brings the parts of a couple's shared life that usually end up in separate apps into one private space: real-time messaging, encrypted calls, synchronized rooms, media, memories, rituals, personalized discovery, and research. It is an 18+ product designed for two members per world; it is not a social network, dating service, or group workspace.
