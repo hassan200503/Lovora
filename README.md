@@ -1,6 +1,8 @@
 ﻿# Lovora
 
 > A private, web-based shared world for exactly two people.
+> 
+> [![Lovora](https://repoclip.io/api/badge/e62bc7eb-5717-4543-93a3-e9d94bb69669)](https://repoclip.io/v/e62bc7eb-5717-4543-93a3-e9d94bb69669)
 
 [![CI](https://github.com/hassan200503/Lovora/actions/workflows/ci.yml/badge.svg)](https://github.com/hassan200503/Lovora/actions/workflows/ci.yml)
 [![Node.js 24+](https://img.shields.io/badge/node-%3E%3D24-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
