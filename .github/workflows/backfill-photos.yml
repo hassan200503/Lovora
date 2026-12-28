@@ -7,8 +7,10 @@
 name: Backfill photos to storage
 
 on:
-  schedule:
-    - cron: "41 * * * *" # hourly, off the top of the hour
+  # Migration complete! All 3 legacy photos migrated on 2026-12-28.
+  # Disabled to stop hourly runs. Delete this file or re-enable if needed.
+  # schedule:
+  #   - cron: "41 * * * *" # hourly, off the top of the hour
   workflow_dispatch: {}
 
 concurrency:
