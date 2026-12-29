@@ -1,8 +1,6 @@
 # Lovora
 
-<div align="center">
-
-**A private, enterprise-grade shared world for exactly two people**
+A private shared space for two people: messaging, calls, synchronized watch-and-listen rooms, a shared gallery, memories, daily questions, and AI-assisted research.
 
 [![CI](https://github.com/hassan200503/Lovora/actions/workflows/ci.yml/badge.svg)](https://github.com/hassan200503/Lovora/actions/workflows/ci.yml)
 [![Security](https://github.com/hassan200503/Lovora/actions/workflows/security.yml/badge.svg)](https://github.com/hassan200503/Lovora/actions/workflows/security.yml)
@@ -12,167 +10,105 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9+-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=next.js&logoColor=white)](https://nextjs.org/)
 
-https://repoclip.io/v/e62bc7eb-5717-4543-93a3-e9d94bb69669?utm_source=copy_link&utm_medium=social
-
-[🌐 Live Demo](https://lovora-app.vercel.app/) · [📖 Documentation](docs/) · [🐛 Report Bug](https://github.com/hassan200503/Lovora/issues) · [💡 Request Feature](https://github.com/hassan200503/Lovora/discussions) · [📋 Deployment Guide](DEPLOY.md)
-
-</div>
+[Live demo](https://lovora-app.vercel.app/) · [Documentation](docs/) · [Product tour](https://repoclip.io/v/e62bc7eb-5717-4543-93a3-e9d94bb69669) · [Deployment guide](DEPLOY.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ---
 
-## 🎯 Overview
+## Overview
 
-Lovora is a **production-ready, privacy-first platform** that consolidates the scattered digital life of couples into one secure, intimate space. Unlike fragmented consumer apps or surveillance-oriented "relationship" products, Lovora combines real-time messaging, encrypted calls, synchronized media experiences, shared memories, and AI-powered discovery — all under **database-enforced tenant isolation** and **zero-trust architecture**.
+Lovora is a multi-tenant web application built for exactly two people. A couple's world is limited to two seats, and every record belongs to a couple whose identity is derived from the authenticated session, never from request input. The product deliberately omits public feeds, followers, discovery, and advertising.
 
-Built for **committed couples aged 18+** who value privacy, intimacy, and shared experiences over performative social media.
+What it replaces is a scatter of tools: chat, voice and video calls, watch parties, photo sharing, shared journals, and a daily question. All of it lives in one application with the same privacy model.
 
-### Why Lovora?
+### Design principles
 
-| Traditional Approach | Lovora |
-|---------------------|---------|
-| 🔀 **Scattered across 10+ apps** (WhatsApp, Zoom, Netflix, Google Photos) | ✅ **One unified space** for all couple interactions |
-| 🔓 **No real privacy** (data mining, ads, public feeds) | 🔒 **Privacy by design** (database-level isolation, no tracking) |
-| 📱 **Generic social platforms** (built for broadcast, not intimacy) | 💑 **Couple-first design** (exactly 2 members, no audience) |
-| 🎭 **Performance pressure** (likes, followers, streaks) | 🌙 **Calm rituals** (daily questions, shared discoveries) |
-| ⚠️ **Application-level security** (vulnerable to IDOR attacks) | 🛡️ **Database-enforced RLS** (default-deny, session-derived auth) |
-
-### Key Differentiators
-
-- **🏗️ Enterprise Architecture**: Multi-tenant SaaS with RLS policies, audit logs, cross-tenant test matrices
-- **🔐 Zero-Trust Security**: Session-derived authorization, nonce-based CSP, secret scanning, SAST in CI
-- **📊 Operational Excellence**: Observability, SLOs, incident response playbooks, staged rollouts
-- **🧪 Test-Driven**: 80%+ coverage, pgTAP isolation tests, Playwright E2E, accessibility audits
-- **📚 Production-Grade Docs**: ADRs, runbooks, security model, compliance guides, migration strategies
+- **Couple-scoped by default.** Every couple-owned table carries `couple_id` with row-level security enforcing default-deny access.
+- **Session-derived identity.** The couple is read from the verified session; client-supplied relationship identifiers are never trusted.
+- **Private by architecture.** Public profiles are opt-in and expose only allow-listed fields. Media is stored under couple-scoped paths and served through signed URLs.
+- **Calm product surface.** No streaks, follower counts, or engagement mechanics.
+- **Durable writes before broadcasts.** Realtime state is written first, then broadcast, with a polling fallback during migration.
+- **Adults only.** An 18+ attestation is required at signup.
 
 ---
 
-## 🚀 Quick Start
+## Screenshots
 
-### Prerequisites
+Captured from the production deployment on 7–8 December 2026.
 
-- **Node.js 24+** ([Download](https://nodejs.org/))
-- **pnpm 12.21.0** (via Corepack, included with Node.js)
-- **Git**
-
-### Installation
-
-```bash
-# Clone the repository
-git clone https://github.com/hassan200503/Lovora.git
-cd Lovora
-
-# Enable pnpm (if not already enabled)
-corepack enable pnpm
-
-# Install dependencies, generate types, and seed demo data
-pnpm run setup
-
-# Start development server
-pnpm dev
-```
-
-🌐 Open [http://localhost:3000](http://localhost:3000)
-
-**Demo credentials** are written to `apps/web/.env.local` (git-ignored) after `pnpm run setup`.
-
-### Reset Database
-
-```bash
-pnpm reset  # Clear local data and start fresh at /welcome
-pnpm dev
-```
-
----
-
-## 📸 Screenshots
-
-Production screenshots captured from [https://lovora-app.vercel.app/](https://lovora-app.vercel.app/) on 7–8 December 2026. These are checked-in repository assets, not mockups.
-
-| Public Landing Page | Sign-In | Begin a World |
+| Landing page | Sign in | Create a world |
 | --- | --- | --- |
-| ![Landing Page](docs/screenshots/production-home.png) | ![Sign-In](docs/screenshots/production-login.webp) | ![Welcome](docs/screenshots/production-welcome.webp) |
+| ![Landing page](docs/screenshots/production-home.png) | ![Sign in](docs/screenshots/production-login.webp) | ![Create a world](docs/screenshots/production-welcome.webp) |
 
 ---
 
-## ✨ Features
+## Features
 
-### 🏠 Core Couple Experience
+### Couple experience
 
-| Feature | Description |
-|---------|-------------|
-| **🔐 Private World for Two** | Database-enforced 2-member limit per couple, invitation-based pairing, session-based auth with bcrypt + OAuth (Google) |
-| **💬 Real-Time Messaging** | Text, photos, voice notes, replies, reactions, edits (15-min window), delete-for-me/everyone, typing indicators, delivery/read receipts |
-| **📞 Encrypted Calls** | WebRTC peer-to-peer voice/video, TURN relay for restrictive networks, Web Push alerts, CallKit/ConnectionService integration |
-| **🎵 Together Room** | Synchronized YouTube/upload/podcast playback with server-versioned state, drift correction, queue, chat, persistent mini-player |
-| **📷 Shared Gallery** | Couple-scoped photo/video/audio storage (25/30/150 MB limits), signed URLs, EXIF stripping, comments, reactions |
-| **📖 Our Story** | Memories, milestones, adventures, plans, discoveries with timeline view |
-| **❓ Daily Question** | Synchronized questions for both partners, answers hidden until both respond, archived history |
-| **🎓 Shared Learning** | Curated list of topics the couple is learning together |
+- **Private world for two** — invitation-based pairing, a database-enforced two-seat limit, session authentication (bcrypt password hashing and Google OAuth)
+- **Messaging** — text, photos, voice notes, replies, reactions, a 15-minute edit window, delete for one or both, typing indicators, and delivery/read receipts
+- **Calls** — WebRTC voice and video, TURN relay for restrictive networks, and Web Push alerts
+- **Together room** — synchronized YouTube, upload, and podcast playback with server-versioned state, drift correction, queue, and in-room chat
+- **Gallery** — couple-scoped photo, video, and audio storage with signed URLs and server-side MIME and size validation
+- **Our story** — memories, milestones, plans, and discoveries in a shared timeline
+- **Daily question** — one question per day; answers stay hidden until both partners respond
+- **Shared learning** — topics the couple is studying together
 
-### 🔍 Discovery & Research
+### Discovery and research
 
-| Feature | Description |
-|---------|-------------|
-| **🌐 Personalized Feed** | For You feed + 8 topic channels (Science, Tech, Nature, Culture, etc.), per-person interests with favorite/mute controls |
-| **🤖 AI Research** | Gemini-powered answers with OpenAlex study citations, structured lessons, quizzes, follow-up threads, BYO key support |
-| **📡 Live Trends** | 39 curated RSS/iNaturalist sources, 2-hour ingest cycle, quality filtering, URL de-duplication, topic tagging |
-| **📧 Weekly Digest** | Automated summary of discoveries, memories, and couple activities |
+- **Personalized feed** — a For You feed and topic channels, with per-person interests and mute/favorite controls
+- **AI research** — Gemini-generated answers grounded in OpenAlex citations, structured lessons, quizzes, and follow-up threads
+- **Live trends** — curated RSS and iNaturalist sources on a two-hour ingest cycle with de-duplication and topic tagging
+- **Weekly digest** — a summary of discoveries, memories, and activity
 
-### 👤 Personal Spaces
+### Personal spaces
 
-| Feature | Description |
-|---------|-------------|
-| **📋 Profiles** | Per-person profiles with explicit private/shared/public visibility gates |
-| **📝 Journals** | Personal and "thinking" journals with privacy controls |
-| **🎯 Tech Radar** | Skills tracking, project portfolio, knowledge vault |
-| **🔖 Saved Discoveries** | Personal bookmarks from the discovery feed |
+- **Profiles** — per-person profiles with explicit private, shared, and public visibility
+- **Journals** — personal journals with privacy controls
+- **Tech radar** — skills tracking and a knowledge vault
+- **Saved discoveries** — personal bookmarks from the feed
 
-### 🛡️ Trust & Safety
+### Trust and safety
 
-| Feature | Description |
-|---------|-------------|
-| **🚨 Report & Block** | Per-message, profile, and media reporting with moderation queue |
-| **🔒 Data Export** | GDPR-compliant JSON export of all couple data |
-| **🗑️ Right to Deletion** | Complete data purge with grace period and partner notification |
-| **👶 Age Gate** | 18+ attestation required at signup (COPPA compliance) |
-| **🔍 Content Moderation** | CSAM hash matching (provider selection pending legal review) |
+- **Data export** — JSON export of a couple's data
+- **Deletion** — data purge with a grace period
+- **Age gate** — 18+ attestation at signup
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
-### System Overview
+Lovora is a pnpm/Turborepo monorepo with a Next.js 16 App Router application, an Expo mobile client, and shared TypeScript packages.
 
 ```mermaid
 flowchart TB
-    subgraph Client["🌐 Client Layer"]
-        Browser["Next.js PWA<br/>(React 19 RSC)"]
-        Mobile["Expo Native App<br/>(SDK 58, planned)"]
+    subgraph Client["Client"]
+        Browser["Next.js PWA (React 19)"]
+        Mobile["Expo app"]
     end
-    
-    subgraph Application["⚙️ Application Layer"]
-        Web["Next.js 16 Server<br/>App Router + Actions"]
-        API["API Routes<br/>+ Server Actions"]
+
+    subgraph Application["Application"]
+        Web["Next.js server: App Router, Server Actions"]
+        API["Route handlers"]
     end
-    
-    subgraph Data["💾 Data Layer"]
-        DB[("🐘 PostgreSQL<br/>(Neon/PGlite)<br/>+ Drizzle ORM")]
-        Storage["☁️ Vercel Blob<br/>(Couple-scoped paths)"]
-        Cache["⚡ TanStack Query<br/>(Client cache)"]
+
+    subgraph Data["Data"]
+        DB[("PostgreSQL (Neon) or PGlite\nDrizzle ORM")]
+        Storage["Vercel Blob\ncouple-scoped paths"]
+        Cache["TanStack Query"]
     end
-    
-    subgraph External["🌍 External Services"]
-        Auth["🔐 OAuth Providers<br/>(Google)"]
-        AI["🤖 Gemini API<br/>(Research)"]
-        Sources["📡 RSS/Atom<br/>iNaturalist"]
-        TURN["🌐 TURN Relay<br/>(Calls)"]
-        Email["📧 Transactional Email<br/>(Brevo/Resend)"]
+
+    subgraph External["External services"]
+        Auth["Google OAuth"]
+        AI["Gemini API"]
+        Sources["RSS / Atom, iNaturalist"]
+        TURN["TURN relay"]
+        Email["Transactional email"]
     end
-    
-    Browser -->|HTTPS + CSP| Web
-    Mobile -.->|Future| API
-    Browser <-->|WebRTC P2P| Browser
-    
+
+    Browser --> Web
+    Mobile --> API
+    Browser <-->|WebRTC| Browser
     Web --> API
     API --> DB
     API --> Storage
@@ -181,677 +117,265 @@ flowchart TB
     API --> Sources
     API --> TURN
     API --> Email
-    
     Browser --> Cache
-    
-    classDef clientStyle fill:#e1f5ff,stroke:#0077cc,stroke-width:2px
-    classDef appStyle fill:#fff4e1,stroke:#ff9900,stroke-width:2px
-    classDef dataStyle fill:#e8f5e9,stroke:#4caf50,stroke-width:2px
-    classDef externalStyle fill:#fce4ec,stroke:#e91e63,stroke-width:2px
-    
-    class Client clientStyle
-    class Application appStyle
-    class Data dataStyle
-    class External externalStyle
 ```
 
-### Technology Stack
+### Technology stack
 
-| Layer | Technology | Version | Purpose |
-|-------|-----------|---------|---------|
-| **Frontend** | Next.js App Router | 16.4.6 | Server Components, streaming SSR |
-| | React | 19.2.8 | UI rendering with React Compiler |
-| | Tailwind CSS | v4 | Utility-first styling + custom design tokens |
-| | TanStack Query | 5.104.0 | Server state management, optimistic updates |
-| **Backend** | Next.js API Routes | 16.4.6 | RESTful endpoints + Server Actions |
-| | Drizzle ORM | 0.45.3 | Type-safe SQL queries, migrations |
-| | jose | 6.2.12 | JWT signing/verification (HS256) |
-| | bcryptjs | 3.0.3 | Password hashing (cost 12) |
-| **Database** | PostgreSQL | 15+ | Production (Neon) |
-| | PGlite | 0.5.8 | Local embedded database |
-| **Storage** | Vercel Blob | 2.8.0 | Couple-scoped object storage |
-| **Realtime** | WebRTC | Native | P2P encrypted calls |
-| | Web Push | VAPID | Notification delivery |
-| **Build** | Turborepo | 2.11.11 | Monorepo task orchestration |
-| | pnpm | 12.21.0 | Workspace dependency management |
-| **Quality** | TypeScript | 5.9+ | Static type checking (strict mode) |
-| | ESLint | 9 | Code linting (flat config) |
-| | Vitest | 5.0.2 | Unit + integration testing |
-| | Playwright | (planned) | E2E testing |
+| Area | Technology |
+| --- | --- |
+| Web | Next.js 16.4.6 (App Router, Server Components), React 19.2.8, Tailwind CSS v4 |
+| Client state | TanStack Query |
+| API | Next.js route handlers and Server Actions |
+| Database | PostgreSQL (Neon in production), PGlite locally, Drizzle ORM |
+| Auth | First-party JWT sessions (`jose`, HS256), bcryptjs, Google OAuth |
+| Storage | Vercel Blob |
+| Realtime | WebRTC, Web Push (VAPID) |
+| Mobile | Expo SDK 58, expo-router (in `apps/mobile`) |
+| Build | Turborepo, pnpm workspaces |
+| Quality | TypeScript (strict), ESLint 9, Vitest |
 
-### Repository Structure
+### Repository layout
 
 ```
 lovora/
-├── 📁 apps/
-│   ├── web/                      # Next.js 16 application
-│   │   ├── src/
-│   │   │   ├── app/              # App Router pages + API routes
-│   │   │   ├── components/       # UI components (feature-organized)
-│   │   │   ├── lib/              # Domain/service layer
-│   │   │   │   ├── actions/      # Server actions
-│   │   │   │   ├── auth/         # Authentication utilities
-│   │   │   │   ├── db/           # Drizzle schema + migrations
-│   │   │   │   ├── chat/         # Chat domain logic
-│   │   │   │   ├── calls/        # WebRTC call management
-│   │   │   │   └── [features]/   # Feature-specific modules
-│   │   │   └── proxy.ts          # Middleware (auth, CSP nonces)
-│   │   ├── drizzle/              # SQL migrations
-│   │   ├── scripts/              # Operational scripts (seed, ingest)
-│   │   └── public/               # Static assets, PWA manifest
-│   └── mobile/                   # Expo app (SDK 58, planned)
-├── 📁 packages/
-│   ├── domain/                   # Framework-free shared types
-│   ├── ui-tokens/                # Design tokens (colors, spacing, etc.)
-│   ├── sync-protocol/            # Room sync algorithm + simulator
-│   ├── api-client/               # Typed API client for mobile
-│   └── config/                   # Shared configs (TypeScript, etc.)
-├── 📁 docs/
-│   ├── ARCHITECTURE.md           # System design, data model
-│   ├── SECURITY.md               # Threat model, controls
-│   ├── PRIVACY.md                # Privacy by design
-│   ├── RUNBOOK.md                # Operational procedures
-│   ├── VERIFICATION.md           # Test results, audit evidence
-│   ├── PARITY.md                 # Feature maturity matrix
-│   └── adr/                      # Architecture Decision Records
-├── 📁 .github/
-│   ├── workflows/                # CI/CD pipelines
-│   │   ├── ci.yml                # Main verification gate
-│   │   ├── security.yml          # Gitleaks + Semgrep
-│   │   ├── ingest.yml            # Scheduled trend refresh
-│   │   ├── reminders.yml         # Ritual nudges
-│   │   ├── purge.yml             # Deletion grace period
-│   │   └── backfill-photos.yml   # Legacy data migration
-│   └── pull_request_template.md  # PR evidence template
-├── 📁 .loop/                     # Agent development workflow
-│   ├── prd.json                  # 100+ stories across 14 epics
-│   ├── audit.md                  # Codebase assessment
-│   ├── progress.md               # Iteration log
-│   └── HUMAN_TASKS.md            # Tasks requiring human decisions
-├── 📁 security/
-│   └── audit-allowlist.json      # Dependency audit policy
-├── 📄 README.md                  # This file
-├── 📄 LICENSE                    # MIT License
-├── 📄 CONTRIBUTING.md            # Developer guide
-├── 📄 SECURITY.md                # Security policy (root)
-├── 📄 CODE_OF_CONDUCT.md         # Community guidelines
-├── 📄 CHANGELOG.md               # Version history
-├── 📄 DEPLOY.md                  # Deployment guide
-├── 📄 package.json               # Workspace root config
-└── 📄 pnpm-workspace.yaml        # pnpm workspace definition
+├── apps/
+│   ├── web/                 # Next.js application
+│   │   ├── src/app/         # Pages and API route handlers
+│   │   ├── src/components/  # UI, organized by feature
+│   │   ├── src/lib/         # Domain layer: db, actions, auth, chat, calls, media, research, ...
+│   │   ├── drizzle/         # SQL migrations
+│   │   └── public/          # PWA manifest and service worker
+│   └── mobile/              # Expo app
+├── packages/
+│   ├── api-client/          # Typed client and wire contracts
+│   ├── config/              # Shared TypeScript configuration
+│   ├── domain/              # Framework-free product constants
+│   ├── sync-protocol/       # Room synchronization and simulator
+│   └── ui-tokens/           # Semantic design tokens
+├── docs/                    # Product, architecture, security, and operations docs
+├── .github/workflows/       # CI, security scans, scheduled jobs
+├── security/                # Dependency audit policy
+└── .loop/                   # Agent workflow bookkeeping
 ```
 
-### Data Model Highlights
+### Data model
 
-**47 PostgreSQL tables** organized by ownership:
+The schema in `apps/web/src/lib/db/schema.ts` defines 48 tables, grouped by ownership:
 
-- **Couple-scoped (21 tables)**: `couple_members`, `messages`, `calls`, `media`, `memories`, `room_state`, etc.
-  - Every row has `couple_id uuid not null references couples(id)`
-  - RLS policies enforce session-derived access (default deny)
-  - Composite foreign keys for child tables: `(parent_id, couple_id)`
+- **Couple-scoped tables** carry `couple_id`, are protected by row-level security with default-deny policies, and use composite foreign keys such as `(parent_id, couple_id)` for child records.
+- **Person-scoped tables** are reachable only through the authenticated user and carry an explicit `private`, `shared`, or `public` visibility.
+- **Platform tables** (couples, people, trend sources, cache) have no tenant column and are never keyed by untrusted input.
 
-- **Person-scoped (13 tables)**: `profiles`, `interests`, `skills`, `journals`, `saved_discoveries`, etc.
-  - Accessible only through the authenticated user's session
-  - Explicit `private`, `shared`, or `public` visibility
+Cross-couple denial is covered by the tenancy matrix tests in `apps/web/src/lib/db/`.
 
-- **Platform-wide (6 tables)**: `people`, `couples`, `audit_log`, `trend_sources`, `trends`, `kv`
-  - No tenant column; never queried with untrusted input as the key
-
-**Tenant Isolation Guarantees**:
-- 🔒 Session-derived `couple_id` (never from request parameters)
-- 🛡️ RLS policies on all couple-owned tables (default deny)
-- ✅ Cross-tenant test matrix (pgTAP) proving denial
-- 🗂️ Couple-scoped storage paths with signed URL validation
-
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for complete data model.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full model.
 
 ---
 
-## 🔐 Security
+## Security
 
-### Security Posture
+### Controls
 
-Lovora implements **defense-in-depth** with multiple security layers:
+- **Authentication**: bcrypt password hashing (cost 12), Google OAuth 2.0 with PKCE and signed state cookies, HS256 session JWTs in httpOnly/Secure/SameSite=Lax cookies, and session revocation by version bump on password change.
+- **Recovery**: single-use 6-digit codes with a 10-minute expiry, HMAC hashing, and per-IP/per-email rate limits.
+- **Tenant isolation**: row-level security on every couple-owned table, session-derived couple context, composite foreign keys, and denial tests.
+- **Web hardening**: nonce-based Content Security Policy with `strict-dynamic`, HSTS, `X-Frame-Options: DENY`, `nosniff`, COOP/CORP, and a CSP report endpoint.
+- **Supply chain**: frozen lockfile, SHA-pinned GitHub Actions, Gitleaks full-history secret scanning, Semgrep SAST, and a dependency audit with an expiring allowlist (`security/audit-allowlist.json`).
 
-#### 🛡️ Authentication & Sessions
-- **First-party auth**: Email + bcrypt (cost 12), case-insensitive uniqueness
-- **OAuth 2.0**: Google Sign-In with PKCE, signed state cookies, server-side ID token verification
-- **Session tokens**: HS256 JWT (httpOnly, Secure, SameSite=Lax, 30-day expiry)
-- **Session revocation**: Password changes bump `sessionVersion`, invalidating old tokens
-- **Recovery codes**: 6-digit codes (10-min expiry, 5 attempts, single-use, HMAC-hashed)
-- **Rate limiting**: Per-IP and per-email buckets prevent brute-force
+### Automated checks
 
-#### 🏢 Tenant Isolation
-- **Database RLS**: Row-Level Security policies on all couple-owned tables (default deny)
-- **Session-derived context**: Couple never inferred from request input
-- **Composite foreign keys**: `(parent_id, couple_id)` enforce parent-child boundaries
-- **Cross-tenant tests**: pgTAP suite proves SELECT/INSERT/UPDATE/DELETE denial
+Security workflows run on every push, pull request, and on a weekly schedule. Findings from Gitleaks and Semgrep are uploaded to the repository's security tooling. Two high-severity transitive advisories in `node-forge` from the Expo tooling chain are time-limited waivers in `security/audit-allowlist.json`; they do not affect the production web runtime.
 
-#### 🌐 Web Security
-- **Content Security Policy**: Nonce-based with `strict-dynamic`, no `unsafe-inline` for scripts
-- **Security headers**: HSTS (2-year max-age), X-Frame-Options: DENY, nosniff, restrictive permissions policy
-- **COOP/CORP**: `same-origin-allow-popups` and `same-origin` isolation
-- **CSP reporting**: Violations logged to `/api/csp-report` with masked origins
+### Reporting a vulnerability
 
-#### 🔍 CI/CD Security
-- **Secret scanning**: Gitleaks full-history scan (every push, PR, weekly schedule)
-- **Dependency audit**: Production deps scanned for high+ CVEs with expiring allowlist
-- **SAST**: Semgrep auto-config baseline (findings uploaded as SARIF artifacts)
-- **Frozen lockfile**: No floating dependencies, reproducible builds
-- **Pinned actions**: GitHub Actions pinned to commit SHAs
-
-#### 📦 Supply Chain
-- **Package integrity**: pnpm lockfile with SHA-512 checksums
-- **Minimal attack surface**: 193 production dependencies (audited clean)
-- **Explicit overrides**: Zod 4.6.7 override for GHSA-mrhx-c7xc-m3w5 documented
-
-### Audit Results (Latest)
-
-| Scan Type | Status | Details |
-|-----------|--------|---------|
-| **Dependency Audit** | ✅ **0 high/critical** | 193 production deps, `security/audit-allowlist.json` policy |
-| **Secret Scanning** | ✅ **Clean** | Gitleaks full-history, 3 historical false positives documented |
-| **SAST** | ✅ **Baseline** | Semgrep auto-config, findings triaged, SARIF uploaded |
-| **TypeScript** | ✅ **Strict mode** | No `any` without justification |
-| **RLS Coverage** | ✅ **21/21 tables** | All couple-owned tables have default-deny policies |
-
-### Responsible Disclosure
-
-**Found a vulnerability?** Please report it privately:
-
-📧 **Email**: hassan200503@github.com
-
-**Do NOT** open public GitHub issues for security vulnerabilities.
-
-See [SECURITY.md](SECURITY.md) for our security policy and disclosure process.
+Report vulnerabilities privately to the maintainer rather than opening a public issue. See [SECURITY.md](SECURITY.md) for the disclosure process.
 
 ---
 
-## 📋 Configuration
+## Configuration
 
-Configuration is environment-based. Copy values from [`apps/web/.env.example`](apps/web/.env.example) to `apps/web/.env.local` (git-ignored).
+Copy [`apps/web/.env.example`](apps/web/.env.example) to `apps/web/.env.local` (git-ignored).
 
-### Required (Production)
-
-| Variable | Purpose | Example |
-|----------|---------|---------|
-| `DATABASE_URL` | PostgreSQL connection (pooled) | `postgres://user:pass@host/db?sslmode=require` |
-| `SESSION_SECRET` | JWT signing key (32+ random chars) | Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
-
-### Optional (Features)
-
-| Variable | Purpose | Setup Guide |
-|----------|---------|-------------|
-| `GOOGLE_CLIENT_ID`<br/>`GOOGLE_CLIENT_SECRET` | Google OAuth | [DEPLOY.md § Google](DEPLOY.md#sign-in-and-sign-up-with-google-about-10-minutes) |
-| `EMAIL_PROVIDER`<br/>`BREVO_API_KEY` or `RESEND_API_KEY` | Password recovery emails | [DEPLOY.md § Email](DEPLOY.md#password-recovery-by-email-about-10-minutes) |
-| `GEMINI_API_KEY` | AI research | [DEPLOY.md § AI](DEPLOY.md#ai-research-free-gemini-key) |
-| `YOUTUBE_API_KEY` | YouTube discovery search | [DEPLOY.md § YouTube](DEPLOY.md#gallery-live-youtube-search-free-key) |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob uploads | [DEPLOY.md § Blob](DEPLOY.md#shared-photo-storage-vercel-blob-about-5-minutes-free-1-gb) |
-| `METERED_TURN_DOMAIN`<br/>`METERED_TURN_API_KEY` | TURN relay (calls) | [DEPLOY.md § TURN](DEPLOY.md#calls-on-mobile-data-recommended-free-about-5-minutes) |
-| `SENTRY_DSN`<br/>`NEXT_PUBLIC_SENTRY_DSN` | Error tracking | [DEPLOY.md § Sentry](DEPLOY.md#error-tracking-sentry-optional-free) |
-
-### Optional (Operations)
+### Required
 
 | Variable | Purpose |
-|----------|---------|
-| `APP_URL` | Public origin (no trailing slash, e.g., `https://lovora-app.vercel.app`) |
-| `CRON_SECRET` | Protects HTTP cron endpoints (`/api/cron/*`) |
-| `VAPID_SUBJECT` | Contact for Web Push VAPID |
+| --- | --- |
+| `DATABASE_URL` | Pooled PostgreSQL connection string (production only; local dev uses PGlite) |
+| `SESSION_SECRET` | JWT signing key, 32+ random characters |
 
-**Local development**: No `DATABASE_URL` required. PGlite stores data in `apps/web/.data/` (git-ignored).
+### Optional
+
+| Variable | Purpose | Setup |
+| --- | --- | --- |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth | [DEPLOY.md](DEPLOY.md#sign-in-and-sign-up-with-google-about-10-minutes) |
+| `EMAIL_PROVIDER`, `BREVO_API_KEY` or `RESEND_API_KEY` | Password recovery email | [DEPLOY.md](DEPLOY.md#password-recovery-by-email-about-10-minutes) |
+| `GEMINI_API_KEY` | AI research | [DEPLOY.md](DEPLOY.md#ai-research-free-gemini-key) |
+| `YOUTUBE_API_KEY` | YouTube discovery search | [DEPLOY.md](DEPLOY.md#gallery-live-youtube-search-free-key) |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob uploads | [DEPLOY.md](DEPLOY.md#shared-photo-storage-vercel-blob-about-5-minutes-free-1-gb) |
+| `METERED_TURN_DOMAIN`, `METERED_TURN_API_KEY` | TURN relay for calls | [DEPLOY.md](DEPLOY.md#calls-on-mobile-data-recommended-free-about-5-minutes) |
+| `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | Error tracking | [DEPLOY.md](DEPLOY.md#error-tracking-sentry-optional-free) |
+| `APP_URL` | Public origin, no trailing slash | — |
+| `CRON_SECRET` | Protects `/api/cron/*` endpoints | — |
+| `VAPID_SUBJECT` | Contact for Web Push VAPID | — |
+
+Local development needs no `DATABASE_URL`; PGlite stores data in `apps/web/.data/` (git-ignored).
 
 ---
 
-## 🧪 Testing & Verification
+## Getting started
 
-### Verification Gates
-
-All gates run in CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
+Requires Node.js 24+ and pnpm 12.21.0.
 
 ```bash
-# Full verification suite (runs all gates below)
-pnpm check
-
-# Individual gates
-pnpm typegen         # Generate Next.js route types
-pnpm typecheck       # TypeScript strict mode (zero errors)
-pnpm lint            # ESLint 9 flat config
-pnpm test            # Vitest unit + integration (PGlite in-memory)
-pnpm build           # Production build (all pages)
-pnpm audit:deps      # Dependency audit (high+ threshold)
+git clone https://github.com/hassan200503/Lovora.git
+cd Lovora
+corepack enable pnpm
+pnpm run setup
+pnpm dev
 ```
 
-### Testing Strategy
-
-| Test Type | Tool | Coverage | Location |
-|-----------|------|----------|----------|
-| **Unit** | Vitest | Business logic, utilities | `src/**/*.test.ts` |
-| **Integration** | Vitest + PGlite | Database queries, auth flows | `src/**/*.int.test.ts` |
-| **Tenant Isolation** | pgTAP | RLS policy enforcement | `tests/tenant-isolation.sql` |
-| **E2E** | Playwright (planned) | Critical user journeys | `tests/e2e/` |
-| **Accessibility** | axe-core | WCAG 2.2 AA compliance | `pnpm a11y` |
-| **Motion Safety** | Custom audit | Reduced motion, flashing | `pnpm motion` |
-
-### Running Tests
+`pnpm run setup` installs dependencies, generates Next.js route types, and seeds fictional demo accounts (Alex and Sam). Demo credentials are written to the git-ignored `apps/web/.env.local`. Open <http://localhost:3000>.
 
 ```bash
-# All tests (unit + integration)
-pnpm test
+pnpm reset    # clear local data and return to /welcome
+```
 
-# Watch mode (reruns on file changes)
-pnpm test --watch
+---
 
-# Coverage report
-pnpm test --coverage
+## Development
 
-# Specific test file
-pnpm test src/lib/chat/server.test.ts
+### Commands
 
-# Accessibility audit (requires running dev server on :3100)
+```bash
+# Quality
+pnpm typegen        # generate Next.js route types
+pnpm typecheck      # tsc --noEmit across workspace packages
+pnpm lint           # ESLint
+pnpm test           # Vitest unit and integration tests
+pnpm build          # production build
+pnpm check          # typecheck, lint, test, build
+
+# Database and operations
+pnpm db:generate    # generate a migration from schema changes
+pnpm db:migrate     # apply pending migrations
+pnpm seed           # seed fictional demo data
+pnpm audit:deps     # dependency audit policy
+pnpm ingest --force # fetch live trends
+pnpm retag          # re-apply topic rules to stored trends
+
+# Audits (require a seeded app on :3100)
 pnpm a11y
-
-# Motion and forced-colors audit
 pnpm motion
 ```
 
-### Test Coverage Requirements
+### Verification gates
 
-- **New features**: 80%+ coverage
-- **Auth/tenant logic**: 100% coverage (non-negotiable)
-- **Bug fixes**: Regression test proving the fix
-- **Data access**: Cross-tenant test proving RLS denial
+A change is complete when typegen, typecheck, lint, test, build, and the dependency audit pass. CI runs these in [`.github/workflows/ci.yml`](.github/workflows/ci.yml), and `CI / check` is the required check for merge.
 
-### Continuous Integration
+### Tests
 
-GitHub Actions runs the full verification suite on:
-- ✅ Every push to `main`
-- ✅ Every pull request
-- ✅ Weekly scheduled secret scan (Gitleaks full history)
+Tests use Vitest with an in-memory PGlite database. Unit tests sit alongside the code (`src/**/*.test.ts`), and integration tests cover database, auth, and tenancy behavior. Add a regression test with each bug fix and a cross-couple denial test with each new couple-owned table.
 
-**Required check**: `CI / check` (must pass before merge)
+### Workflow
 
----
-
-## 📊 Performance & Observability
-
-### Performance Targets (SLOs)
-
-| Metric | Target | Measurement |
-|--------|--------|-------------|
-| **Web Availability** | 99.9% | Uptime monitoring |
-| **p95 Chat Delivery** | < 500 ms | Server-side latency tracking |
-| **p95 Call Setup** | < 5 s | WebRTC connection time |
-| **p95 Room Sync** | < 400 ms (audio)<br/>< 700 ms (video) | Clock drift measurement |
-| **Crash-Free Sessions** | ≥ 99.5% | Sentry session tracking |
-| **Store Rating** | ≥ 4.5 | App Store / Play Store |
-
-**Note**: Targets are based on 1,500 concurrent users (7.5% of 20,000 users). Load tests pending.
-
-### Observability Stack
-
-| Layer | Tool | Purpose |
-|-------|------|---------|
-| **Error Tracking** | Sentry | Unhandled exceptions, stack traces |
-| **Performance** | Sentry Traces | Server-side latency, slow queries |
-| **Logging** | Structured JSON logs | Request IDs, pseudonymous couple IDs |
-| **Health Checks** | `/api/health` | Liveness probe |
-| **CSP Reports** | `/api/csp-report` | Policy violations (masked origins) |
-
-### Monitoring Setup
-
-1. **Enable Sentry** (optional):
-   ```bash
-   # Add to .env.local (same DSN for both)
-   SENTRY_DSN=https://...@sentry.io/...
-   NEXT_PUBLIC_SENTRY_DSN=https://...@sentry.io/...
-   
-   # Optional: upload source maps
-   SENTRY_ORG=your-org
-   SENTRY_PROJECT=lovora
-   SENTRY_AUTH_TOKEN=...
-   ```
-
-2. **Configure alerts** in Sentry:
-   - Error rate spike (> 10 errors/min)
-   - p95 latency > 1s
-   - Crash rate > 1%
-
-3. **Set up uptime monitoring** (external service like UptimeRobot):
-   - Endpoint: `https://your-domain/api/health`
-   - Interval: 5 minutes
-   - Alert on 3 consecutive failures
-
-See [docs/RUNBOOK.md](docs/RUNBOOK.md) for incident response procedures.
-
----
-
-## 🚢 Deployment
-
-### Verified Deployment: Vercel + Neon
-
-Production URL: **https://lovora-app.vercel.app/**
-
-**Zero-config deployment** (no credit card required for free tier):
-
-1. **Deploy to Vercel**:
-   - Import from GitHub (set root directory to `apps/web`)
-   - Add environment variables:
-     - `DATABASE_URL` (Neon pooled connection string)
-     - `SESSION_SECRET` (32+ random chars)
-     - `APP_URL` (e.g., `https://lovora-app.vercel.app`)
-   - Deploy 🎉
-
-2. **Automatic migrations**: The `vercel-build` script applies pending migrations before every build.
-
-3. **Scheduled jobs**: GitHub Actions workflows run:
-   - Trend ingest (every 2 hours)
-   - Ritual reminders (hourly)
-   - Deletion purge (daily)
-   - Photo backfill (hourly, until complete)
-
-**Complete deployment guide**: [DEPLOY.md](DEPLOY.md)
-
-**Alternative hosts**: Netlify config included ([`apps/web/netlify.toml`](apps/web/netlify.toml))
-
-### Environment Strategy
-
-| Environment | Web Host | Database | Purpose |
-|-------------|----------|----------|---------|
-| **Local** | `localhost:3000` | PGlite (`apps/web/.data/`) | Development |
-| **Staging** | Vercel preview | Neon staging project | Pre-production testing |
-| **Production** | Vercel production | Neon production project | Public deployment |
-
-**Secrets isolation**: Production credentials never on developer machines.
-
-### Rollback Strategy
-
-- **Web**: Promote previous Vercel deployment (instant)
-- **Database**: Schema changes use expand-contract pattern (backward compatible for 1 release)
-- **Mobile** (future): Staged rollout halt + OTA updates (Expo)
-
----
-
-## 📚 Documentation
-
-### For Developers
-
-| Document | Purpose |
-|----------|---------|
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Setup, workflow, coding standards, PR process |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design, data model, protocols |
-| [docs/SECURITY.md](docs/SECURITY.md) | Threat model, controls, auth details |
-| [DEPLOY.md](DEPLOY.md) | Deployment guides (Vercel, Neon, Netlify) |
-| [docs/RUNBOOK.md](docs/RUNBOOK.md) | Operational procedures, incident response |
-| [docs/DESIGN.md](docs/DESIGN.md) | UI patterns, design tokens, accessibility |
-
-### For Product/Business
-
-| Document | Purpose |
-|----------|---------|
-| [docs/PRODUCT.md](docs/PRODUCT.md) | Vision, problem, users, metrics, roadmap |
-| [docs/PRIVACY.md](docs/PRIVACY.md) | Privacy by design, data handling, compliance |
-| [docs/COMPLIANCE.md](docs/COMPLIANCE.md) | GDPR, COPPA, Kenya ODPC, legal constraints |
-| [docs/GROWTH.md](docs/GROWTH.md) | Acquisition, activation, retention, referral |
-
-### Decision Records
-
-7 Architecture Decision Records (ADRs) in [`docs/adr/`](docs/adr/):
-
-| ADR | Decision |
-|-----|----------|
-| [001-stack.md](docs/adr/001-stack.md) | Next.js + Supabase + Vercel (scored evaluation) |
-| [002-brand.md](docs/adr/002-brand.md) | "Lovora" as the product brand |
-| [003-billing.md](docs/adr/003-billing.md) | No billing in v1 (entitlement model only) |
-| [004-lovora.md](docs/adr/004-lovora.md) | Product positioning and boundaries |
-| [005-first-party-auth.md](docs/adr/005-first-party-auth.md) | Custom auth over Supabase Auth |
-| [006-email-recovery-and-google.md](docs/adr/006-email-recovery-and-google.md) | Email OTP + Google OAuth |
-| [007-mobile-client-of-existing-backend.md](docs/adr/007-mobile-client-of-existing-backend.md) | Expo app as API client |
-
----
-
-## 🛠️ Development
-
-### Common Commands
-
-```bash
-# Development
-pnpm dev              # Start Next.js dev server (:3000)
-pnpm typegen          # Generate Next.js route types
-pnpm typecheck        # TypeScript check (all packages)
-pnpm lint             # ESLint 9 flat config
-pnpm test             # Vitest unit + integration
-pnpm test --watch     # Watch mode
-
-# Build & Quality
-pnpm build            # Production build (all packages)
-pnpm check            # Full verification suite
-pnpm a11y             # Accessibility audit (axe-core)
-pnpm motion           # Motion safety audit
-pnpm audit:deps       # Dependency vulnerability scan
-
-# Database
-pnpm db:generate      # Generate migration from schema changes
-pnpm db:migrate       # Apply pending migrations
-pnpm seed             # Seed demo data (fictional accounts)
-pnpm reset            # Clear local database
-
-# Content & Operations
-pnpm ingest --force   # Fetch live trends (initial batch)
-pnpm retag            # Re-apply topic rules to stored trends
-pnpm passwords        # Manage demo account passwords
-
-# Workspace-Specific
-pnpm --filter @lovora/web <script>  # Run script in web package
-```
-
-### Development Workflow
-
-1. **Create a feature branch**:
-   ```bash
-   git checkout -b feat/your-feature-name
-   ```
-
-2. **Make changes** (follow [CONTRIBUTING.md](CONTRIBUTING.md))
-
-3. **Run verification gates**:
-   ```bash
-   pnpm check  # Must pass before PR
-   ```
-
-4. **Commit with [Conventional Commits](https://www.conventionalcommits.org/)**:
-   ```bash
-   git commit -m "feat: add presence indicator to chat"
-   ```
-
-5. **Push and open PR** (use [`.github/pull_request_template.md`](.github/pull_request_template.md))
-
-### IDE Setup
-
-**Visual Studio Code** (recommended):
-
-Install extensions:
-- ESLint (`dbaeumer.vscode-eslint`)
-- Prettier (`esbenp.prettier-vscode`)
-- Tailwind CSS IntelliSense (`bradlc.vscode-tailwindcss`)
-- Error Lens (`usernamehw.errorlens`)
-
-Workspace settings pre-configured in `.vscode/settings.json`.
+1. Create a feature branch.
+2. Make the change with tests and documentation updates.
+3. Run `pnpm check` and `pnpm audit:deps`.
+4. Commit using [Conventional Commits](https://www.conventionalcommits.org/).
+5. Open a pull request using [`.github/pull_request_template.md`](.github/pull_request_template.md).
 
 ### Troubleshooting
 
-**"Database is locked" error**:
-- PGlite allows one process at a time
-- Stop `pnpm dev` before running database scripts
+- **Database locked** — PGlite allows one process at a time. Stop `pnpm dev` before running database scripts.
+- **`PageProps` type errors** — run `pnpm typegen`.
+- **`pnpm` not found** — run `corepack enable pnpm`; on Windows without admin rights, install the Corepack shim into a user directory and add it to `PATH`.
+- **Test database errors** — run `pnpm test` from the workspace root; migrations are applied automatically.
 
-**TypeScript errors about `PageProps`**:
-- Run `pnpm typegen` to generate Next.js route types
-
-**pnpm not found**:
-- Enable Corepack: `corepack enable pnpm`
-- Windows (no admin): Add Corepack shim to PATH ([AGENTS.md](AGENTS.md))
-
-**Tests failing with database errors**:
-- Tests use in-memory PGlite; migrations applied automatically
-- Run `pnpm test` from workspace root
+See [CONTRIBUTING.md](CONTRIBUTING.md) for coding standards, security rules, and review requirements.
 
 ---
 
-## 🤝 Contributing
+## Deployment
 
-Contributions are welcome! Please follow these steps:
+Production runs on Vercel with Neon PostgreSQL: <https://lovora-app.vercel.app/>.
 
-1. **Read the guidelines**: [CONTRIBUTING.md](CONTRIBUTING.md)
-2. **Check existing issues**: [GitHub Issues](https://github.com/hassan200503/Lovora/issues)
-3. **Fork the repository** and create a feature branch
-4. **Make your changes** with tests
-5. **Run verification gates** (`pnpm check`)
-6. **Submit a pull request** using the PR template
+1. Import the repository in Vercel and set the root directory to `apps/web`.
+2. Set `DATABASE_URL`, `SESSION_SECRET`, and `APP_URL`. Add the optional variables for the features you enable.
+3. Deploy. The `vercel-build` script applies pending migrations before each build.
 
-### Contribution Areas
+Scheduled GitHub Actions handle trend ingestion, ritual reminders, deletion purges, and the legacy photo backfill.
 
-- 🐛 **Bug fixes** (with regression tests)
-- ✨ **New features** (aligned with product vision)
-- 📖 **Documentation improvements**
-- 🧪 **Test coverage expansion**
-- ♿ **Accessibility enhancements**
-- 🌍 **Internationalization** (i18n scaffold exists)
+| Environment | Host | Database |
+| --- | --- | --- |
+| Local | `localhost:3000` | PGlite in `apps/web/.data/` |
+| Preview | Vercel preview | Neon branch |
+| Production | Vercel production | Neon production project |
 
-### Code of Conduct
+Rollback is a promotion of the previous Vercel deployment. Schema changes follow an expand-contract pattern so the previous release remains compatible for one release.
 
-This project adheres to the [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.md). By participating, you are expected to uphold this code.
+See [DEPLOY.md](DEPLOY.md) for step-by-step guides, and [docs/RUNBOOK.md](docs/RUNBOOK.md) for incident procedures.
 
 ---
 
-## 📜 License
+## Documentation
 
-This project is licensed under the **MIT License** - see [LICENSE](LICENSE) file for details.
-
-```
-MIT License
-
-Copyright (c) 2024 Hassan Khalid
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction...
-```
-
----
-
-## 🙏 Acknowledgments
-
-### Technology Partners
-
-- **[Vercel](https://vercel.com/)** - Hosting and edge infrastructure
-- **[Neon](https://neon.tech/)** - Serverless Postgres with branching
-- **[Google AI](https://ai.google/)** - Gemini API for research features
-- **[OpenAlex](https://openalex.org/)** - Open scholarly metadata
-
-### Open Source Credits
-
-This project builds on hundreds of open-source libraries. Key dependencies:
-
-- **[Next.js](https://nextjs.org/)** by Vercel - React framework
-- **[React](https://react.dev/)** by Meta - UI library
-- **[Drizzle ORM](https://orm.drizzle.team/)** - Type-safe database toolkit
-- **[TanStack Query](https://tanstack.com/query)** - Data fetching
-- **[Tailwind CSS](https://tailwindcss.com/)** - Utility-first CSS
-- **[Vitest](https://vitest.dev/)** - Testing framework
-- **[Turborepo](https://turbo.build/)** - Monorepo build system
-
-Full dependency list in [`pnpm-lock.yaml`](pnpm-lock.yaml) (193 production deps).
-
-### Inspirations
-
-- **[Linear](https://linear.app/)** - Product quality and developer experience
-- **[Cal.com](https://cal.com/)** - Open-source SaaS architecture
-- **[Supabase](https://supabase.com/)** - Database-centric auth patterns
-- **[Basecamp](https://basecamp.com/)** - Calm, opinionated product philosophy
+| Document | Purpose |
+| --- | --- |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design, data model, protocols |
+| [docs/SECURITY.md](docs/SECURITY.md) | Threat model and controls |
+| [docs/PRIVACY.md](docs/PRIVACY.md) | Privacy model and data handling |
+| [docs/PRODUCT.md](docs/PRODUCT.md) | Vision, users, metrics, roadmap |
+| [docs/DESIGN.md](docs/DESIGN.md) | UI patterns, tokens, accessibility |
+| [docs/COMPLIANCE.md](docs/COMPLIANCE.md) | GDPR, COPPA, and jurisdictional constraints |
+| [docs/RUNBOOK.md](docs/RUNBOOK.md) | Operational procedures |
+| [docs/VERIFICATION.md](docs/VERIFICATION.md) | Verification evidence |
+| [docs/PARITY.md](docs/PARITY.md) | Feature maturity matrix |
+| [docs/MOBILE_PLAN.md](docs/MOBILE_PLAN.md) | Mobile client plan |
+| [docs/adr/](docs/adr/) | Architecture Decision Records (7) |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Development guide |
+| [CHANGELOG.md](CHANGELOG.md) | Version history |
+| [SECURITY.md](SECURITY.md) | Security policy |
+| [DEPLOY.md](DEPLOY.md) | Deployment guide |
 
 ---
 
-## 🔗 Links
+## Roadmap
 
-- **🌐 Live Demo**: [https://lovora-app.vercel.app/](https://lovora-app.vercel.app/)
-- **📖 Documentation**: [docs/](docs/)
-- **🐛 Issues**: [GitHub Issues](https://github.com/hassan200503/Lovora/issues)
-- **💬 Discussions**: [GitHub Discussions](https://github.com/hassan200503/Lovora/discussions)
-- **🔒 Security**: [SECURITY.md](SECURITY.md)
+Current state: v0.1.0, pre-launch.
 
----
+**In progress**
 
-## 📞 Support
+- Durable realtime transport to replace polling in chat, rooms, and calls
+- Media quotas and provider selection for content scanning
+- Expo mobile client for iOS and Android
+- Trust and safety: reporting, blocking, and moderation workflows
+- End-to-end and load testing
 
-### Community Support
+**Planned**
 
-- **Questions**: Open a [Discussion](https://github.com/hassan200503/Lovora/discussions)
-- **Bug Reports**: Open an [Issue](https://github.com/hassan200503/Lovora/issues) (see [bug report template](.github/ISSUE_TEMPLATE/bug_report.md))
-- **Feature Requests**: Open a [Discussion](https://github.com/hassan200503/Lovora/discussions) (see product roadmap first)
+- Internationalization
+- Optional premium tier (storage and AI limits)
+- Licensed music catalog
+- Screen sharing
+- Multi-factor authentication
 
-### Security Issues
-
-**Do NOT open public issues for security vulnerabilities.**
-
-📧 Email: hassan200503@github.com
-
-See [SECURITY.md](SECURITY.md) for responsible disclosure process.
+See [docs/PARITY.md](docs/PARITY.md) for current maturity by feature.
 
 ---
 
-## 🗺️ Roadmap
+## Contributing
 
-### Current Status: v0.1.0 (Pre-Launch)
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md) first, then open an issue or discussion before starting significant work.
 
-✅ **Completed**:
-- Multi-tenant architecture with RLS
-- First-party auth (email + Google OAuth)
-- Real-time messaging, calls, synchronized rooms
-- Gallery, memories, daily questions
-- Discovery feed with AI research
-- Security hardening (secret scanning, SAST, CSP)
-- Production deployment on Vercel + Neon
-
-🚧 **In Progress** ([`.loop/prd.json`](.loop/prd.json)):
-- **E3-E4**: WebSocket-based realtime (replace polling)
-- **E6**: Media quotas and CSAM scanning
-- **E8**: Expo mobile app (iOS/Android)
-- **E9**: Trust & safety (report/block, moderation)
-- **E12**: E2E testing and load tests
-
-🔮 **Planned** (Post-v1.0):
-- **Internationalization** (English first, then ES/FR/PT)
-- **Premium tier** (larger storage, higher AI limits)
-- **Licensed music catalog** (legal review required)
-- **Screen sharing** (requires LiveKit SFU)
-- **MFA** (TOTP/passkeys)
-
-See [docs/PARITY.md](docs/PARITY.md) for feature maturity matrix.
+Please do not open public issues for security vulnerabilities; follow [SECURITY.md](SECURITY.md).
 
 ---
 
-## 📈 Project Stats
+## License
 
-| Metric | Value |
-|--------|-------|
-| **Code Lines** | ~18,700 TS/TSX/SQL (excluding node_modules) |
-| **Files** | 202 tracked files |
-| **Database Tables** | 47 (21 couple-scoped, 13 person-scoped, 6 platform) |
-| **Packages** | 5 workspace packages |
-| **Dependencies** | 193 production, 85 dev |
-| **Stories** | 100+ across 14 epics (`.loop/prd.json`) |
-| **ADRs** | 7 architecture decisions |
-| **Test Files** | Growing (targeting 80%+ coverage) |
+Released under the [MIT License](LICENSE). Copyright (c) 2024 Hassan Khalid.
 
----
+## Acknowledgments
 
-<div align="center">
-
-**Built with ❤️ for couples who value privacy and intimacy**
-
-[⭐ Star this repo](https://github.com/hassan200503/Lovora/stargazers) · [🍴 Fork it](https://github.com/hassan200503/Lovora/fork) · [📢 Share it](https://twitter.com/intent/tweet?text=Lovora%20-%20A%20private%20shared%20world%20for%20couples&url=https://github.com/hassan200503/Lovora)
-
----
-
-**© 2024 Hassan Khalid** · MIT License · [Privacy](docs/PRIVACY.md) · [Terms](docs/COMPLIANCE.md) · [Security](SECURITY.md)
-
-</div>
+Built on open-source software including Next.js, React, Drizzle ORM, TanStack Query, Tailwind CSS, Vitest, Turborepo, and Expo. Thanks to Vercel, Neon, Google AI, OpenAlex, and iNaturalist for the services the project depends on.
