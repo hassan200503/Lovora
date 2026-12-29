@@ -69,6 +69,12 @@ World themes change accent values only. They never carry a person's name, privat
 - Reduced-motion tokens collapse transitions to 0.01ms; never use motion to communicate information that has no static equivalent.
 - No parallax, scroll hijacking or perpetual attention loops.
 
+### Cinematic auth
+
+`/login` and `/welcome` share one full-bleed film stage. The server chooses the opening loop so the room differs on every request; the client cross-fades every 10–14 seconds and preloads the next scene only after the first is playing. Posters paint immediately, films use `preload="none"`, and `prefers-reduced-motion`, `prefers-reduced-data` or Save-Data keep the still without requesting a video. Films stay muted, the transport is supplementary, and phones surface the sign-in form and the first sign-up fields before the fold.
+
+Verified 2026-12-08: axe WCAG 2.2 A/AA on `/login` and `/welcome` at 390×844 and 1440×1000, light and dark, **0 violations**. Reduced-motion emulation shows only the poster and hides the transport; `pnpm motion` on `/login` reports **0 findings**.
+
 ## Duplicate removal plan
 
 E0-009 deliberately kept the rendered values unchanged. The remaining hardcoded values are known and owned:
@@ -90,7 +96,7 @@ pnpm a11y
 $env:A11Y_SCHEME = "dark"; pnpm a11y
 ```
 
-Verified 2026-11-18: **0 axe violations** on all six web screens (home, chat, together, rituals, gallery, settings) in light and dark mode; keyboard tab order has 19-24 visible focus stops per screen with no hidden file-input stops. Known exceptions: the audit covers those six screens only; login/welcome, research, discover, world sub-pages, native apps, screen-reader passes and 200% zoom remain manual follow-ups under E10-001/E10-002. Embedded YouTube content is third-party.
+Verified 2026-11-18: **0 axe violations** on all six web screens (home, chat, together, rituals, gallery, settings) in light and dark mode; keyboard tab order has 19-24 visible focus stops per screen with no hidden file-input stops. Known exceptions: the audit covers those six screens only; research, discover, world sub-pages, native apps, screen-reader passes and 200% zoom remain manual follow-ups under E10-001/E10-002. Login and welcome are audited separately with the same axe source (see Cinematic auth). Embedded YouTube content is third-party.
 
 ### Motion and forced colours
 

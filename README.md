@@ -12,7 +12,9 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9+-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=next.js&logoColor=white)](https://nextjs.org/)
 
-[🌐 Live Demo](https://lovora-app.vercel.app/) · [📖 Documentation](docs/) · [🐛 Report Bug](https://github.com/hassan200503/Lovora/issues) · [💡 Request Feature](https://github.com/hassan200503/Lovora/discussions)
+https://repoclip.io/v/e62bc7eb-5717-4543-93a3-e9d94bb69669?utm_source=copy_link&utm_medium=social
+
+[🌐 Live Demo](https://lovora-app.vercel.app/) · [📖 Documentation](docs/) · [🐛 Report Bug](https://github.com/hassan200503/Lovora/issues) · [💡 Request Feature](https://github.com/hassan200503/Lovora/discussions) · [📋 Deployment Guide](DEPLOY.md)
 
 </div>
 
@@ -84,11 +86,11 @@ pnpm dev
 
 ## 📸 Screenshots
 
-Production screenshots captured from [https://lovora-app.vercel.app/](https://lovora-app.vercel.app/)
+Production screenshots captured from [https://lovora-app.vercel.app/](https://lovora-app.vercel.app/) on 7–8 December 2026. These are checked-in repository assets, not mockups.
 
-| Public Landing Page | Sign-In Experience |
-| --- | --- |
-| ![Landing Page](docs/screenshots/production-home.png) | ![Sign-In](docs/screenshots/production-login.png) |
+| Public Landing Page | Sign-In | Begin a World |
+| --- | --- | --- |
+| ![Landing Page](docs/screenshots/production-home.png) | ![Sign-In](docs/screenshots/production-login.webp) | ![Welcome](docs/screenshots/production-welcome.webp) |
 
 ---
 
