@@ -2,5 +2,20 @@
   "$comment": "Read by scripts/audit-deps.mjs. See docs/SECURITY.md §Dependency audit for the policy. Nothing is currently suppressed: every production finding must be fixed or suppressed here with a reason, an owner and an expiry.",
   "threshold": "high",
   "scope": "prod",
-  "entries": []
+  "entries": [
+    {
+      "id": "GHSA-9qhm-wq3j-j774",
+      "package": "node-forge",
+      "reason": "Transitive dependency from Expo mobile SDK 58.1.1; waiting for upstream fix in @expo/cli and @expo/code-signing-certificates. Mitigated: not used in production web app, only in mobile development tooling.",
+      "owner": "hassan200503",
+      "expires": "2027-02-28"
+    },
+    {
+      "id": "GHSA-q5xr-2c22-5qfr",
+      "package": "node-forge",
+      "reason": "Transitive dependency from Expo mobile SDK 58.1.1; waiting for upstream fix in @expo/cli and @expo/code-signing-certificates. Mitigated: not used in production web app, only in mobile development tooling.",
+      "owner": "hassan200503",
+      "expires": "2027-02-28"
+    }
+  ]
 }
