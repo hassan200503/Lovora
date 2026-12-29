@@ -1,24 +1,27 @@
 # Lovora
 
-A private shared space for two people: messaging, calls, synchronized watch-and-listen rooms, a shared gallery, memories, daily questions, and AI-assisted research.
+**A private shared world for couples.** Messaging, WebRTC calls, synchronized watch-and-listen rooms, a shared gallery, memories, daily questions, and AI research grounded in citations.
 
 [![CI](https://github.com/hassan200503/Lovora/actions/workflows/ci.yml/badge.svg)](https://github.com/hassan200503/Lovora/actions/workflows/ci.yml)
 [![Security](https://github.com/hassan200503/Lovora/actions/workflows/security.yml/badge.svg)](https://github.com/hassan200503/Lovora/actions/workflows/security.yml)
+[![Status: Production](https://img.shields.io/badge/status-production-brightgreen)](https://lovora-app.vercel.app/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node.js 24+](https://img.shields.io/badge/node-%3E%3D24-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![pnpm 12.21.0](https://img.shields.io/badge/pnpm-12.21.0-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9+-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=next.js&logoColor=white)](https://nextjs.org/)
 
-[Live demo](https://lovora-app.vercel.app/) · [Documentation](docs/) · [Product tour](https://repoclip.io/v/e62bc7eb-5717-4543-93a3-e9d94bb69669) · [Deployment guide](DEPLOY.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Live app](https://lovora-app.vercel.app/) · [Documentation](docs/) · [Deployment guide](DEPLOY.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+Lovora is live in production at https://lovora-app.vercel.app/.
 
 ---
 
 ## Overview
 
-Lovora is a multi-tenant web application built for exactly two people. A couple's world is limited to two seats, and every record belongs to a couple whose identity is derived from the authenticated session, never from request input. The product deliberately omits public feeds, followers, discovery, and advertising.
+Lovora is a multi-tenant web application built for exactly two people. Each couple gets a private world with two seats, and every record belongs to a couple whose identity is derived from the authenticated session, never from request input. The product deliberately omits public feeds, followers, discovery, and advertising.
 
-What it replaces is a scatter of tools: chat, voice and video calls, watch parties, photo sharing, shared journals, and a daily question. All of it lives in one application with the same privacy model.
+It replaces a scattered set of tools: chat, voice and video calls, watch parties, photo sharing, shared journals, and a daily question. All of it lives in one application under one privacy model.
 
 ### Design principles
 
@@ -26,7 +29,7 @@ What it replaces is a scatter of tools: chat, voice and video calls, watch parti
 - **Session-derived identity.** The couple is read from the verified session; client-supplied relationship identifiers are never trusted.
 - **Private by architecture.** Public profiles are opt-in and expose only allow-listed fields. Media is stored under couple-scoped paths and served through signed URLs.
 - **Calm product surface.** No streaks, follower counts, or engagement mechanics.
-- **Durable writes before broadcasts.** Realtime state is written first, then broadcast, with a polling fallback during migration.
+- **Durable writes before broadcasts.** Durable state is written first, then broadcast, with a polling fallback during migration.
 - **Adults only.** An 18+ attestation is required at signup.
 
 ---
@@ -342,13 +345,13 @@ See [DEPLOY.md](DEPLOY.md) for step-by-step guides, and [docs/RUNBOOK.md](docs/R
 
 ## Roadmap
 
-Current state: v0.1.0, pre-launch.
+Current state: v0.1.0, live in production.
 
 **In progress**
 
 - Durable realtime transport to replace polling in chat, rooms, and calls
-- Media quotas and provider selection for content scanning
-- Expo mobile client for iOS and Android
+- Media quotas and a content-scanning provider
+- Expo mobile client: phase 0 shipped; native calling and store release in progress
 - Trust and safety: reporting, blocking, and moderation workflows
 - End-to-end and load testing
 
@@ -356,11 +359,11 @@ Current state: v0.1.0, pre-launch.
 
 - Internationalization
 - Optional premium tier (storage and AI limits)
-- Licensed music catalog
+- Licensed music catalogue
 - Screen sharing
 - Multi-factor authentication
 
-See [docs/PARITY.md](docs/PARITY.md) for current maturity by feature.
+See [docs/PARITY.md](docs/PARITY.md) for feature maturity and [docs/MOBILE_PLAN.md](docs/MOBILE_PLAN.md) for the mobile plan.
 
 ---
 

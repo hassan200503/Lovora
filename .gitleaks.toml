@@ -16,15 +16,23 @@ title = "Lovora"
 [extend]
 useDefault = true
 
-# Suppress references to secret names and GitHub Actions secret syntax in
-# documentation and workflows. SETUP_COMPLETE.md was a transient working note
-# removed on 2026-12-29; its CRON_SECRET value must be rotated in Vercel and
-# GitHub, after which this entry is removed.
-
+# Suppress references to secret names, GitHub Actions secret syntax, and test
+# fixtures that contain non-secret placeholder JWTs. SETUP_COMPLETE.md was a
+# transient setup note removed on 2026-12-29; its CRON_SECRET was rotated in
+# Vercel and GitHub, so only the historical commit that introduced the old
+# value is suppressed until history is purged.
 [allowlist]
-description = "Files reference secret names, not secret values; SETUP_COMPLETE.md removed pending rotation"
+description = "Secret-name references, placeholder test JWTs, and one rotated historical value from 2026-12-29"
 paths = [
+  # 2026-12-29: setup guide documents secret names, not secret values.
   '''docs/GITHUB_SECRETS_SETUP\.md$''',
+  # 2026-12-29: workflow references GitHub Actions secret syntax, not values.
   '''\.github/workflows/backfill-photos\.yml$''',
-  '''SETUP_COMPLETE\.md$'''
+  # 2026-12-29: bearerToken tests use a fake JWT fixture, not a credential.
+  '''apps/web/src/lib/auth/session\.test\.ts$''',
+  # 2026-12-29: api-client tests use a fake JWT fixture, not a credential.
+  '''packages/api-client/test/client\.test\.ts$'''
 ]
+# 2026-12-29: commit 17ba2c7 added SETUP_COMPLETE.md with a CRON_SECRET that
+# was rotated the same day; the file was removed in 2ce52c6. No live secret.
+commits = ["17ba2c7fc377bbe6ca620edf8b0bf39ef152381b"]
