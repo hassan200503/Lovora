@@ -19,17 +19,11 @@ useDefault = true
 # Suppress false positives in documentation that references environment variable
 # names and GitHub Actions secret syntax.
 
-[[allowlist]]
-description = "GitHub secrets setup documentation - references secret names, not actual secrets"
-paths = ['''docs/GITHUB_SECRETS_SETUP\.md$''']
-
-[[allowlist]]
-description = "Backfill workflow - uses GitHub Actions secret syntax (not leaked secrets)"
-paths = ['''\.github/workflows/backfill-photos\.yml$''']
-
-[[allowlist]]
-description = "README and documentation - environment variable names and configuration examples"
+[allowlist]
+description = "Documentation files reference environment variable names, not actual secrets"
 paths = [
+  '''docs/GITHUB_SECRETS_SETUP\.md$''',
+  '''\.github/workflows/backfill-photos\.yml$''',
   '''README\.md$''',
   '''docs/.*\.md$'''
 ]
