@@ -16,14 +16,15 @@ title = "Lovora"
 [extend]
 useDefault = true
 
-# Suppress false positives in documentation that references environment variable
-# names and GitHub Actions secret syntax.
+# Suppress references to secret names and GitHub Actions secret syntax in
+# documentation and workflows. SETUP_COMPLETE.md was a transient working note
+# removed on 2026-12-29; its CRON_SECRET value must be rotated in Vercel and
+# GitHub, after which this entry is removed.
 
 [allowlist]
-description = "Documentation files reference environment variable names, not actual secrets"
+description = "Files reference secret names, not secret values; SETUP_COMPLETE.md removed pending rotation"
 paths = [
   '''docs/GITHUB_SECRETS_SETUP\.md$''',
   '''\.github/workflows/backfill-photos\.yml$''',
-  '''README\.md$''',
-  '''docs/.*\.md$'''
+  '''SETUP_COMPLETE\.md$'''
 ]
