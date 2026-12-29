@@ -7,8 +7,10 @@
 name: Backfill photos to storage
 
 on:
-  schedule:
-    - cron: "41 * * * *" # hourly, off the top of the hour
+  # Migration complete! All 3 legacy photos migrated on 2026-12-28.
+  # Disabled to stop hourly runs. Delete this file or re-enable if needed.
+  # schedule:
+  #   - cron: "41 * * * *" # hourly, off the top of the hour
   workflow_dispatch: {}
 
 concurrency:
@@ -20,10 +22,38 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Verify secrets are configured
+        run: |
+          if [ -z "${{ secrets.CRON_SECRET }}" ]; then
+            echo "❌ CRON_SECRET is not configured. See docs/GITHUB_SECRETS_SETUP.md"
+            exit 1
+          fi
+          if [ -z "${{ secrets.APP_URL }}" ]; then
+            echo "❌ APP_URL is not configured. See docs/GITHUB_SECRETS_SETUP.md"
+            exit 1
+          fi
+          echo "✅ Secrets are configured"
+      
       - name: Call the backfill endpoint
         run: |
           code=$(curl -sS -o /tmp/backfill.json -w "%{http_code}" \
             -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
             "${{ secrets.APP_URL }}/api/cron/backfill-photos")
+          
+          echo "HTTP Status: $code"
+          echo "Response:"
           cat /tmp/backfill.json
-          test "$code" = 200
+          echo ""
+          
+          if [ "$code" != "200" ]; then
+            echo "❌ Request failed with status $code"
+            exit 1
+          fi
+          
+          # Check if migration is complete
+          remaining=$(jq -r '.remaining // "unknown"' /tmp/backfill.json)
+          if [ "$remaining" = "0" ]; then
+            echo "✅ Migration complete! No photos remaining. You can now disable this workflow."
+          elif [ "$remaining" != "null" ] && [ "$remaining" != "unknown" ]; then
+            echo "📊 Migration in progress: $remaining photos remaining"
+          fi

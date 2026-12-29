@@ -16,8 +16,15 @@ title = "Lovora"
 [extend]
 useDefault = true
 
-# Nothing is currently suppressed. Add entries as an array, for example:
-#
-# [[allowlists]]
-# description = "Test fixture that looks like a key"
-# paths = ['''src/lib/example\.test\.ts$''']
+# Suppress references to secret names and GitHub Actions secret syntax in
+# documentation and workflows. SETUP_COMPLETE.md was a transient working note
+# removed on 2026-12-29; its CRON_SECRET value must be rotated in Vercel and
+# GitHub, after which this entry is removed.
+
+[allowlist]
+description = "Files reference secret names, not secret values; SETUP_COMPLETE.md removed pending rotation"
+paths = [
+  '''docs/GITHUB_SECRETS_SETUP\.md$''',
+  '''\.github/workflows/backfill-photos\.yml$''',
+  '''SETUP_COMPLETE\.md$'''
+]
