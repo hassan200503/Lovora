@@ -206,7 +206,7 @@ For detailed progress, see `.loop/prd.json` and `docs/PARITY.md`.
 
 ## Versioning Strategy
 
-- **0.x.y**: Pre-launch, rapid iteration, breaking changes expected
+- **0.x.y**: Initial production, rapid iteration, breaking changes expected
 - **1.0.0**: First public release with API stability guarantees
 - **1.x.y**: Post-launch with semantic versioning
 
